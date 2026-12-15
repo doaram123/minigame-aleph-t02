@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>전력질주 리듬 레이스!</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
-  <!-- Supabase JS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@600;700;900&display=swap');
@@ -13,43 +12,44 @@
     * { box-sizing:border-box; margin:0; padding:0; -webkit-font-smoothing:antialiased; }
     body {
       font-family:'Noto Sans KR', sans-serif;
-      background:#dbeafe;
+      background:#0f172a;
       color:var(--ink); min-height:100vh; display:flex; justify-content:center; align-items:center;
       padding:8px; overflow-x:hidden;
     }
     .game-frame {
-      width:100%; max-width:1040px;
-      background:linear-gradient(180deg, #5ebef7 0%, #9bd8fb 26%, #d9f1ff 48%, #d9f1ff 100%);
-      border:3px solid #334155; border-radius:16px;
-      box-shadow:0 12px 28px rgba(15,23,42,0.22); overflow:hidden; position:relative;
+      width:100%; max-width:1060px;
+      background:linear-gradient(180deg, #56bcf9 0%, #8ed4fc 28%, #ccebff 52%, #ccebff 100%);
+      border:3px solid #1e293b; border-radius:16px;
+      box-shadow:0 14px 34px rgba(0,0,0,0.45); overflow:hidden; position:relative;
     }
     .sky-header { position:relative; padding-top:10px; }
     .garland-svg {
-      position:absolute; top:20px; left:0; width:100%; height:76px; pointer-events:none; z-index:1;
+      position:absolute; top:16px; left:0; width:100%; height:82px; pointer-events:none; z-index:1;
     }
     .top-bar {
       position:relative; display:flex; justify-content:center; align-items:center;
       padding:2px 16px 8px; z-index:2;
     }
+    /* 시안과 동일한 입체 주황 리본 + 접힌 꼬리 */
     .ribbon-wrap {
-      position:relative; display:inline-flex; align-items:center; gap:10px;
-      background:linear-gradient(180deg, #ffca57 0%, #f37615 100%);
-      border:3px solid #4a230b; border-radius:12px; padding:6px 24px;
-      box-shadow:0 4px 0 rgba(59,31,14,0.32), inset 0 2px 0 rgba(255,255,255,0.6);
+      position:relative; display:inline-flex; align-items:center; gap:12px;
+      background:linear-gradient(180deg, #ffcb57 0%, #f58216 55%, #e6680c 100%);
+      border:3px solid #421c06; border-radius:11px; padding:6px 26px;
+      box-shadow:0 4px 0 rgba(66,28,6,0.35), inset 0 2px 0 rgba(255,255,255,0.65);
     }
     .ribbon-wrap::before, .ribbon-wrap::after {
-      content:""; position:absolute; top:11px; width:26px; height:36px;
-      background:#df660e; border:3px solid #4a230b; z-index:-1;
+      content:""; position:absolute; top:12px; width:30px; height:38px;
+      background:linear-gradient(180deg, #e0650b, #c25106); border:3px solid #421c06; z-index:-1;
     }
-    .ribbon-wrap::before { left:-19px; border-radius:4px 0 0 4px; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,28% 50%); }
-    .ribbon-wrap::after { right:-19px; border-radius:0 4px 4px 0; clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%); }
-    .laurel { font-size:1.3rem; filter:drop-shadow(0 1px 0 #3b1f0e); }
+    .ribbon-wrap::before { left:-22px; border-radius:4px 0 0 4px; clip-path:polygon(0 0,100% 0,100% 100%,0 100%,26% 50%); }
+    .ribbon-wrap::after { right:-22px; border-radius:0 4px 4px 0; clip-path:polygon(0 0,100% 0,74% 50%,100% 100%,0 100%); }
+    .trophy-badge { display:inline-flex; align-items:center; width:34px; height:32px; }
     .ribbon-title {
-      font-family:'Jua', sans-serif; font-size:1.82rem; letter-spacing:0.6px;
-      background:linear-gradient(180deg, #fffdf0 15%, #ffe066 60%, #ffb703 100%);
+      font-family:'Jua', sans-serif; font-size:1.88rem; letter-spacing:0.8px;
+      background:linear-gradient(180deg, #ffffff 10%, #ffe66d 55%, #ffb703 100%);
       -webkit-background-clip:text;
       -webkit-text-fill-color:transparent;
-      filter:drop-shadow(0px 2px 0px #4a230b) drop-shadow(1px 0px 0px #4a230b) drop-shadow(-1px 0px 0px #4a230b) drop-shadow(0px -1px 0px #4a230b);
+      filter:drop-shadow(0px 2px 0px #421c06) drop-shadow(1.5px 0px 0px #421c06) drop-shadow(-1.5px 0px 0px #421c06) drop-shadow(0px -1.5px 0px #421c06);
     }
     .top-right { position:absolute; right:16px; top:2px; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
     .pill-row { display:flex; gap:6px; }
@@ -57,13 +57,13 @@
       background:rgba(255,255,255,0.95); border:2px solid #64748b; border-radius:8px; padding:3px 10px;
       font-size:0.78rem; font-weight:800; color:#1e293b; cursor:pointer;
       display:inline-flex; align-items:center; gap:4px; user-select:none;
-      box-shadow:0 2px 0 rgba(15,23,42,0.12);
+      box-shadow:0 2px 0 rgba(15,23,42,0.14);
     }
     .pill-btn input { accent-color:#0284c7; cursor:pointer; }
     .dist-badge {
       font-size:0.8rem; font-weight:800; color:#1e293b;
-      background:rgba(255,255,255,0.92); padding:3px 10px; border-radius:8px;
-      border:2px solid #64748b; box-shadow:0 2px 0 rgba(15,23,42,0.12);
+      background:rgba(255,255,255,0.94); padding:3px 11px; border-radius:8px;
+      border:2px solid #64748b; box-shadow:0 2px 0 rgba(15,23,42,0.14);
     }
     .hud-panel {
       position:relative; z-index:2;
@@ -90,9 +90,9 @@
       display:flex; justify-content:space-around; flex-wrap:wrap; gap:6px;
     }
     .canvas-box { width:100%; line-height:0; position:relative; }
-    canvas { display:block; width:100%; height:auto; aspect-ratio:1040/375; }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:1040/380; }
     .bottom-controls {
-      background:#18203c; padding:8px 16px 10px;
+      background:#151d38; padding:8px 16px 10px;
       display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:10px;
     }
     .ctrl-btn {
@@ -104,11 +104,11 @@
     .btn-neutral { background:#f8fafc; color:#1e293b; }
     .btn-rank { background:#fef08a; color:#422006; }
     .btn-hit {
-      min-width:250px; background:linear-gradient(180deg, #38bdf8, #0284c7);
-      color:#fff; text-shadow:1px 1px 0 #0f172a; box-shadow:0 0 14px rgba(56,189,248,0.45);
+      min-width:255px; background:linear-gradient(180deg, #38bdf8, #0284c7);
+      color:#fff; text-shadow:1px 1px 0 #0f172a; box-shadow:0 0 15px rgba(56,189,248,0.5);
     }
     .meta-footer {
-      background:#11172d; color:#94a3b8; padding:4px 18px; font-size:0.73rem;
+      background:#0f152b; color:#94a3b8; padding:4px 18px; font-size:0.73rem;
       display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;
     }
     /* Supabase 온라인 랭킹 모달 */
@@ -158,34 +158,50 @@
 <body>
   <div class="game-frame">
     <div class="sky-header">
-      <svg class="garland-svg" viewBox="0 0 1040 76" preserveAspectRatio="none">
-        <path d="M -8,55 Q 160,65 325,13" fill="none" stroke="#334155" stroke-width="2"/>
-        <path d="M 715,13 Q 880,65 1048,55" fill="none" stroke="#334155" stroke-width="2"/>
-        <polygon points="12,56 32,57 21,73" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="50,58 70,58 60,74" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="88,58 108,57 99,73" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="126,55 146,53 137,69" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="164,51 184,48 176,64" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="202,45 222,41 215,57" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="240,38 260,33 253,49" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="278,30 298,24 292,40" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="310,20 330,13 324,29" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="710,13 730,20 716,30" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="742,24 762,30 748,40" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="780,33 800,38 787,49" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="818,41 838,45 825,57" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="856,48 876,51 864,64" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="894,53 914,55 903,69" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="932,57 952,58 941,73" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="970,58 990,58 980,74" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
-        <polygon points="1008,57 1028,56 1019,73" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+      <!-- 시안과 동일한 만국기 + 구름 + 제비 -->
+      <svg class="garland-svg" viewBox="0 0 1040 82" preserveAspectRatio="none">
+        <path d="M -8,56 Q 160,68 318,14" fill="none" stroke="#334155" stroke-width="2"/>
+        <path d="M 722,14 Q 880,68 1048,56" fill="none" stroke="#334155" stroke-width="2"/>
+        <polygon points="10,57 30,58 19,74" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="48,59 68,59 58,75" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="86,59 106,58 97,74" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="124,56 144,54 135,70" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="162,52 182,49 174,65" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="200,46 220,42 213,58" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="238,39 258,34 251,50" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="276,30 296,24 290,40" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="304,20 322,14 316,29" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+
+        <polygon points="718,14 736,20 724,29" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="744,24 764,30 750,40" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="782,34 802,39 789,50" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="820,42 840,46 827,58" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="858,49 878,52 866,65" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="896,54 916,56 905,70" fill="#4ade80" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="934,58 954,59 943,74" fill="#fbbf24" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="972,59 992,59 982,75" fill="#60a5fa" stroke="#23150c" stroke-width="1.2"/>
+        <polygon points="1010,58 1030,57 1021,74" fill="#f87171" stroke="#23150c" stroke-width="1.2"/>
       </svg>
 
       <div class="top-bar">
         <div class="ribbon-wrap">
-          <span class="laurel">🌿🏆</span>
+          <!-- 왼쪽 금트로피 + 초록 월계수 -->
+          <svg class="trophy-badge" viewBox="0 0 40 36">
+            <path d="M12,30 Q4,24 5,13 Q7,9 10,12 Q8,20 13,26 Z" fill="#4ade80" stroke="#23150c" stroke-width="1.5"/>
+            <path d="M14,6 H28 V15 C28,20 24,23 21,23 C18,23 14,20 14,15 Z" fill="#facc15" stroke="#23150c" stroke-width="1.8"/>
+            <path d="M14,9 H11 C9,9 9,14 13,15 M28,9 H31 C33,9 33,14 29,15" fill="none" stroke="#23150c" stroke-width="1.8"/>
+            <rect x="19" y="23" width="4" height="5" fill="#eab308" stroke="#23150c" stroke-width="1.5"/>
+            <rect x="15" y="28" width="12" height="4" rx="1" fill="#92400e" stroke="#23150c" stroke-width="1.5"/>
+          </svg>
           <span class="ribbon-title">전력질주 리듬 레이스!</span>
-          <span class="laurel">🏆🌿</span>
+          <!-- 오른쪽 금트로피 + 초록 월계수 -->
+          <svg class="trophy-badge" viewBox="0 0 40 36">
+            <path d="M28,30 Q36,24 35,13 Q33,9 30,12 Q32,20 27,26 Z" fill="#4ade80" stroke="#23150c" stroke-width="1.5"/>
+            <path d="M12,6 H26 V15 C26,20 22,23 19,23 C16,23 12,20 12,15 Z" fill="#facc15" stroke="#23150c" stroke-width="1.8"/>
+            <path d="M12,9 H9 C7,9 7,14 11,15 M26,9 H29 C31,9 31,14 27,15" fill="none" stroke="#23150c" stroke-width="1.8"/>
+            <rect x="17" y="23" width="4" height="5" fill="#eab308" stroke="#23150c" stroke-width="1.5"/>
+            <rect x="13" y="28" width="12" height="4" rx="1" fill="#92400e" stroke="#23150c" stroke-width="1.5"/>
+          </svg>
         </div>
         <div class="top-right">
           <div class="pill-row">
@@ -227,7 +243,6 @@
       <span id="playLogText">플레이 기록: 대기 중</span>
     </div>
 
-    <!-- Supabase 실시간 랭킹 모달 -->
     <div class="modal-backdrop" id="rankModal">
       <div class="modal-card">
         <div class="modal-title">🏆 실시간 온라인 명예의 전당 (TOP 5)</div>
@@ -245,9 +260,7 @@
 
   <script>
     (() => {
-      // =========================================================
-      // [Supabase 설정] 적용 완료
-      // =========================================================
+      // Supabase 연동 설정 (minigame-aleph-t02)
       const SUPABASE_URL = 'https://zkxrrtatcvtjvzlbezjh.supabase.co';
       const SUPABASE_ANON_KEY = 'sb_publishable_EiW7pFGVGCiP-fzVzS4AiA_gkUyQKW4';
 
@@ -257,19 +270,19 @@
       }
 
       const LOGICAL_W = 1040;
-      const LOGICAL_H = 375;
+      const LOGICAL_H = 380;
 
       const CONFIG = {
         goalDistance: 100,
         cpuSpeedPerSec: 3.25,
         playerBaseSpeed: 1.65,
         targetX: 195,
-        targetY: 312,
+        targetY: 318,
         hitWindowPx: 44,
         turboComboThreshold: 10
       };
 
-      const STORAGE_KEY = 'rhythm_sprint_supabase_v1';
+      const STORAGE_KEY = 'rhythm_sprint_t02_v2';
       const DEFAULT_SAVE = { bestScore: 0, mute: false, reduceMotion: false };
       let saveData = { ...DEFAULT_SAVE };
 
@@ -285,7 +298,7 @@
               saveData = { bestScore: Math.floor(parsed.bestScore), mute: Boolean(parsed.mute), reduceMotion: Boolean(parsed.reduceMotion) };
             }
           }
-          notice.textContent = supabaseClient ? 'DB 연동: Supabase 온라인 연결됨' : 'DB 연동: 로컬 모드 (키 미설정)';
+          notice.textContent = supabaseClient ? '저장 상태: 정상 (Supabase 온라인 연동)' : '저장 상태: 정상';
         } catch (_) {
           saveData = { ...DEFAULT_SAVE };
         }
@@ -295,11 +308,10 @@
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch (_) {}
       }
 
-      // Supabase 랭킹 조회 및 저장
       async function fetchLeaderboard() {
         const listEl = document.getElementById('rankList');
         if (!supabaseClient) {
-          listEl.innerHTML = '<li class="rank-item">⚠️ Supabase URL과 Key를 입력하면 전 세계 실시간 랭킹이 활성화됩니다!</li>';
+          listEl.innerHTML = '<li class="rank-item">⚠️ Supabase 키가 연결되지 않았습니다.</li>';
           return;
         }
         listEl.innerHTML = '<li class="rank-item">랭킹 불러오는 중...</li>';
@@ -497,12 +509,18 @@
       }
 
       function spawnNote(phase) {
-        gameState.notes.push({ x: LOGICAL_W + 24, speed: phase.noteSpeed, judged: false, colorIdx: gameState.patternStep % 5 });
+        gameState.notes.push({
+          x: LOGICAL_W + 24,
+          speed: phase.noteSpeed,
+          judged: false,
+          colorIdx: gameState.patternStep % 5,
+          symbol: gameState.patternStep % 2 === 0 ? '♪' : '♫'
+        });
       }
 
       function addPopup(topText, subText, x, y) {
         if (saveData.reduceMotion) return;
-        gameState.popups.push({ topText, subText, x, y, life: 0.72 });
+        gameState.popups.push({ topText, subText, x, y, life: 0.75 });
       }
 
       function handleBeatInput() {
@@ -531,19 +549,19 @@
           if (gameState.score > saveData.bestScore) { saveData.bestScore = gameState.score; persistSaveData(); }
 
           if (isTurbo) {
-            addPopup(`🔥 TURBO!`, `${gameState.combo}콤보 GREAT!`, CONFIG.targetX + 58, CONFIG.targetY - 54);
+            addPopup(`🔥 TURBO! ${gameState.combo}콤보`, `GREAT!`, CONFIG.targetX + 66, CONFIG.targetY - 52);
             playSound('turbo');
           } else if (isPerfect) {
-            addPopup(`★ GREAT!`, `${gameState.combo}콤보`, CONFIG.targetX + 52, CONFIG.targetY - 52);
+            addPopup(`★ GREAT!`, `${gameState.combo}콤보`, CONFIG.targetX + 54, CONFIG.targetY - 52);
             playSound('hit');
           } else {
-            addPopup(`GOOD!`, `${gameState.combo}콤보`, CONFIG.targetX + 48, CONFIG.targetY - 52);
+            addPopup(`GOOD!`, `${gameState.combo}콤보`, CONFIG.targetX + 50, CONFIG.targetY - 52);
             playSound('hit');
           }
         } else {
           gameState.combo = 0;
           if (!saveData.reduceMotion) gameState.shakeTime = 0.14;
-          addPopup(`MISS!`, `콤보 초기화`, CONFIG.targetX + 48, CONFIG.targetY - 52);
+          addPopup(`MISS!`, `콤보 초기화`, CONFIG.targetX + 50, CONFIG.targetY - 52);
           playSound('miss');
         }
         checkWinOrLose();
@@ -624,7 +642,7 @@
             note.judged = true;
             if (gameState.combo > 0) {
               gameState.combo = 0;
-              addPopup('MISS!', '박자 놓침', CONFIG.targetX + 48, CONFIG.targetY - 52);
+              addPopup('MISS!', '박자 놓침', CONFIG.targetX + 50, CONFIG.targetY - 52);
             }
           } else {
             activeNotes.push(note);
@@ -635,7 +653,7 @@
         if (gameState.hitRingPulse > 0) gameState.hitRingPulse = Math.max(0, gameState.hitRingPulse - dt * 4.5);
         if (gameState.shakeTime > 0) gameState.shakeTime = Math.max(0, gameState.shakeTime - dt);
         if (gameState.bannerTimer > 0) gameState.bannerTimer = Math.max(0, gameState.bannerTimer - dt);
-        gameState.popups = gameState.popups.filter(p => { p.y -= 26 * dt; p.life -= dt; return p.life > 0; });
+        gameState.popups = gameState.popups.filter(p => { p.y -= 24 * dt; p.life -= dt; return p.life > 0; });
 
         checkWinOrLose();
         updateUI();
@@ -644,19 +662,19 @@
       }
 
       // ==========================================
-      // 시안과 100% 동일한 고해상도 일러스트 렌더러
+      // 시안(image_eb9d0b.jpg) 1:1 정밀 렌더러
       // ==========================================
       function drawCloud(x, y, s) {
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(s, s);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
         ctx.beginPath();
-        ctx.arc(0, 0, 18, 0, Math.PI * 2);
-        ctx.arc(20, -6, 23, 0, Math.PI * 2);
-        ctx.arc(46, -2, 18, 0, Math.PI * 2);
-        ctx.arc(64, 4, 13, 0, Math.PI * 2);
-        ctx.fillRect(-12, 2, 84, 14);
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.arc(20, -6, 22, 0, Math.PI * 2);
+        ctx.arc(45, -2, 17, 0, Math.PI * 2);
+        ctx.arc(62, 4, 12, 0, Math.PI * 2);
+        ctx.fillRect(-10, 2, 80, 13);
         ctx.fill();
         ctx.restore();
       }
@@ -704,6 +722,66 @@
         ctx.restore();
       }
 
+      // 시안의 갈색 벽돌 + 크림색 테두리 학교 건물
+      function drawSchoolBuilding() {
+        ctx.save();
+        ctx.strokeStyle = '#3b1f0e';
+        ctx.lineWidth = 2;
+
+        // 메인 갈색 벽돌 본관
+        ctx.fillStyle = '#b48365';
+        ctx.fillRect(300, 48, 178, 92);
+        ctx.strokeRect(300, 48, 178, 92);
+
+        // 크림색 외곽 필라스터 & 처마 장식
+        ctx.fillStyle = '#f5e6cc';
+        ctx.fillRect(295, 42, 188, 7); ctx.strokeRect(295, 42, 188, 7);
+        ctx.fillRect(300, 49, 8, 91); ctx.strokeRect(300, 49, 8, 91);
+        ctx.fillRect(470, 49, 8, 91); ctx.strokeRect(470, 49, 8, 91);
+
+        // 중앙 돌출 현관 탑
+        ctx.fillStyle = '#c49374';
+        ctx.fillRect(368, 22, 42, 118); ctx.strokeRect(368, 22, 42, 118);
+        ctx.fillStyle = '#f5e6cc';
+        ctx.fillRect(364, 18, 50, 6); ctx.strokeRect(364, 18, 50, 6);
+        ctx.fillRect(368, 24, 5, 116);
+        ctx.fillRect(405, 24, 5, 116);
+
+        // 시계탑 시계
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(389, 36, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(389, 36); ctx.lineTo(389, 30); ctx.moveTo(389, 36); ctx.lineTo(394, 36); ctx.stroke();
+
+        // 중앙 2층 창문
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(380, 56, 18, 20); ctx.strokeRect(380, 56, 18, 20);
+        ctx.beginPath(); ctx.moveTo(389, 56); ctx.lineTo(389, 76); ctx.moveTo(380, 66); ctx.lineTo(398, 66); ctx.stroke();
+
+        // 중앙 정문
+        ctx.fillStyle = '#f5e6cc';
+        ctx.fillRect(376, 106, 26, 34); ctx.strokeRect(376, 106, 26, 34);
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(380, 110, 18, 30); ctx.strokeRect(380, 110, 18, 30);
+        ctx.beginPath(); ctx.moveTo(389, 110); ctx.lineTo(389, 140); ctx.stroke();
+
+        // 좌우측 2층 x 3열 창문
+        const leftCols = [314, 333, 352];
+        const rightCols = [416, 435, 454];
+        const rows = [58, 92];
+        for (const ry of rows) {
+          for (const cx of [...leftCols, ...rightCols]) {
+            ctx.fillStyle = '#bae6fd';
+            ctx.fillRect(cx, ry, 13, 22);
+            ctx.strokeRect(cx, ry, 13, 22);
+            ctx.beginPath();
+            ctx.moveTo(cx + 6.5, ry); ctx.lineTo(cx + 6.5, ry + 22);
+            ctx.moveTo(cx, ry + 11); ctx.lineTo(cx + 13, ry + 11);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
       function drawTree(x, y, s = 1) {
         ctx.save();
         ctx.translate(x, y);
@@ -714,28 +792,28 @@
 
         ctx.fillStyle = '#854d0e';
         ctx.beginPath();
-        ctx.moveTo(-8, 0); ctx.lineTo(-6, -34); ctx.lineTo(6, -34); ctx.lineTo(8, 0);
+        ctx.moveTo(-7, 0); ctx.lineTo(-5, -34); ctx.lineTo(5, -34); ctx.lineTo(7, 0);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
 
         ctx.fillStyle = '#5c9124';
         ctx.beginPath();
-        ctx.arc(-17, -43, 17, 0, Math.PI * 2);
-        ctx.arc(17, -43, 17, 0, Math.PI * 2);
-        ctx.arc(0, -61, 22, 0, Math.PI * 2);
+        ctx.arc(-16, -42, 16, 0, Math.PI * 2);
+        ctx.arc(16, -42, 16, 0, Math.PI * 2);
+        ctx.arc(0, -60, 21, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
         ctx.fillStyle = '#7cb342';
         ctx.beginPath();
-        ctx.arc(-14, -46, 14, 0, Math.PI * 2);
-        ctx.arc(14, -46, 14, 0, Math.PI * 2);
-        ctx.arc(0, -63, 19, 0, Math.PI * 2);
+        ctx.arc(-13, -45, 13, 0, Math.PI * 2);
+        ctx.arc(13, -45, 13, 0, Math.PI * 2);
+        ctx.arc(0, -62, 18, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#9ccc65';
         ctx.beginPath();
-        ctx.arc(-4, -68, 12, 0, Math.PI * 2);
-        ctx.arc(11, -51, 9, 0, Math.PI * 2);
+        ctx.arc(-4, -67, 11, 0, Math.PI * 2);
+        ctx.arc(10, -50, 8, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
@@ -826,6 +904,7 @@
         ctx.restore();
       }
 
+      // 시안(image_eb9d0b.jpg)과 똑같은 주인공(갈색 포니테일+파란 츄리닝+황금 불꽃) & 라이벌(분홍 머리+청록 바지)
       function drawRunner(x, y, isPlayer, isTurbo, t) {
         ctx.save();
         const running = gameState.status === 'RUNNING';
@@ -837,20 +916,21 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
+        // 시안처럼 캐릭터 전체를 감싸는 황금·주황 불꽃 터보 오라
         if (isPlayer && isTurbo && !saveData.reduceMotion) {
           ctx.save();
-          const flick = Math.sin(t * 25) * 3;
-          const auraGrad = ctx.createRadialGradient(-2, -16, 4, -2, -16, 36 + flick);
-          auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
-          auraGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.9)');
-          auraGrad.addColorStop(0.8, 'rgba(249, 115, 22, 0.85)');
+          const flick = Math.sin(t * 26) * 3;
+          const auraGrad = ctx.createRadialGradient(-2, -16, 4, -2, -16, 38 + flick);
+          auraGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          auraGrad.addColorStop(0.45, 'rgba(254, 240, 138, 0.92)');
+          auraGrad.addColorStop(0.78, 'rgba(249, 115, 22, 0.88)');
           auraGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
           ctx.fillStyle = auraGrad;
           ctx.beginPath();
-          ctx.moveTo(-36, 12);
-          ctx.quadraticCurveTo(-48, -14, -24, -34);
-          ctx.quadraticCurveTo(-12, -52, 6, -38);
-          ctx.quadraticCurveTo(28, -28, 22, 12);
+          ctx.moveTo(-36, 14);
+          ctx.quadraticCurveTo(-48, -14, -22, -36);
+          ctx.quadraticCurveTo(-8, -54, 8, -38);
+          ctx.quadraticCurveTo(30, -26, 24, 14);
           ctx.closePath();
           ctx.fill();
           ctx.restore();
@@ -867,14 +947,16 @@
         const suitMain = isPlayer ? '#2563eb' : '#f472b6';
         const suitLight = isPlayer ? '#60a5fa' : '#f9a8d4';
         const pantsColor = isPlayer ? '#1d4ed8' : '#14b8a6';
-        const hairMain = isPlayer ? '#6b3e26' : '#ec4899';
-        const hairHighlight = isPlayer ? '#9a6343' : '#f9a8d4';
+        const hairMain = isPlayer ? '#713f12' : '#f472b6';
+        const hairHighlight = isPlayer ? '#a16207' : '#fbcfe8';
 
+        // 뒤쪽 팔
         ctx.strokeStyle = '#23150c'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(3, -12); ctx.lineTo(11 + stride * 0.4, -6); ctx.stroke();
         ctx.strokeStyle = suitMain; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(3, -12); ctx.lineTo(11 + stride * 0.4, -6); ctx.stroke();
 
+        // 양쪽 다리
         ctx.strokeStyle = '#23150c'; ctx.lineWidth = 8;
         ctx.beginPath();
         ctx.moveTo(-2, -1); ctx.lineTo(-6 - stride, 11);
@@ -887,12 +969,14 @@
         ctx.moveTo(3, -1); ctx.lineTo(7 + stride, 11);
         ctx.stroke();
 
+        // 운동화
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.ellipse(-6 - stride, 13, 6.2, 3.6, -0.15, 0, Math.PI * 2);
         ctx.ellipse(8 + stride, 13, 6.2, 3.6, 0.15, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
 
+        // 상의
         const bodyGrad = ctx.createLinearGradient(-10, -16, 10, 0);
         bodyGrad.addColorStop(0, suitLight);
         bodyGrad.addColorStop(1, suitMain);
@@ -903,23 +987,35 @@
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(1, -15); ctx.lineTo(1, -1); ctx.stroke();
 
+        // 앞쪽 팔
         ctx.strokeStyle = '#23150c'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(-9 - stride * 0.4, -5); ctx.lineTo(-2 - stride * 0.4, -2); ctx.stroke();
         ctx.strokeStyle = suitLight; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(-3, -12); ctx.lineTo(-9 - stride * 0.4, -5); ctx.lineTo(-2 - stride * 0.4, -2); ctx.stroke();
 
+        // 뒷머리 (주인공: 풍성한 갈색 포니테일 / 라이벌: 단발)
         ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2.2;
         if (isPlayer) {
           ctx.fillStyle = hairMain;
-          ctx.beginPath(); ctx.ellipse(-16, -29, 9, 5.5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-11, -33);
+          ctx.quadraticCurveTo(-24, -37, -23, -25);
+          ctx.quadraticCurveTo(-19, -20, -11, -27);
+          ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          // 머리끈
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(-11, -30, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         } else {
           ctx.fillStyle = hairMain;
           ctx.beginPath(); ctx.arc(-2, -28, 16.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
 
+        // 얼굴
         ctx.fillStyle = '#fed7aa';
         ctx.beginPath(); ctx.arc(2, -28, 14.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
+        // 앞머리
         ctx.fillStyle = hairMain;
         ctx.beginPath();
         ctx.arc(2, -30, 14.5, Math.PI * 0.9, Math.PI * 2.1);
@@ -930,22 +1026,15 @@
         ctx.strokeStyle = hairHighlight; ctx.lineWidth = 2.1;
         ctx.beginPath(); ctx.arc(2, -33, 9, Math.PI * 1.15, Math.PI * 1.75); ctx.stroke();
 
-        ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2;
-        if (isPlayer) {
-          ctx.fillStyle = '#ef4444';
-          ctx.beginPath(); ctx.roundRect(-12, -36, 27, 4.5, 2); ctx.fill(); ctx.stroke();
+        // 라이벌 노란 머리핀
+        if (!isPlayer) {
+          ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#23150c'; ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.moveTo(-12, -34); ctx.lineTo(-23, -39); ctx.lineTo(-19, -33); ctx.lineTo(-24, -27); ctx.lineTo(-12, -31);
-          ctx.closePath(); ctx.fill(); ctx.stroke();
-        } else {
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          ctx.ellipse(-3, -44, 6.5, 3.8, -0.4, 0, Math.PI * 2);
-          ctx.ellipse(7, -44, 6.5, 3.8, 0.4, 0, Math.PI * 2);
+          ctx.roundRect(-7, -37, 6, 3.2, 1.5);
           ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.arc(2, -43, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
 
+        // 눈, 볼터치, 입
         ctx.fillStyle = '#23150c';
         ctx.beginPath(); ctx.ellipse(8.2, -27, 2.4, 3.3, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
@@ -961,14 +1050,15 @@
         ctx.restore();
       }
 
+      // 시안과 동일한 FINISH + 체커 깃발 게이트
       function drawFinishGate(x) {
         const gx = Math.round(x);
         const topPostX = gx - 26;
         const topPostTopY = 82;
-        const topPostBotY = 156;
-        const botPostX = gx + 36;
+        const topPostBotY = 158;
+        const botPostX = gx + 38;
         const botPostTopY = 122;
-        const botPostBotY = 252;
+        const botPostBotY = 256;
 
         ctx.fillStyle = '#23150c';
         ctx.fillRect(topPostX - 2, topPostTopY, 12, topPostBotY - topPostTopY);
@@ -989,6 +1079,7 @@
         ctx.beginPath(); ctx.arc(topPostX + 4, topPostTopY - 3, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.beginPath(); ctx.arc(botPostX + 4, botPostTopY - 3, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
+        // FINISH 현수막
         ctx.save();
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2.8;
         ctx.beginPath();
@@ -1006,12 +1097,21 @@
         ctx.font = 'bold 17px "Jua"';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('FINISH 🏁', 0, 1);
+        ctx.fillText('FINISH', -8, 1);
+
+        // 현수막 오른쪽 미니 체커 깃발
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(21, -7, 13, 10);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(21, -7, 4, 3.3); ctx.fillRect(29, -7, 5, 3.3);
+        ctx.fillRect(25, -3.7, 4, 3.3);
+        ctx.fillRect(21, -0.4, 4, 3.3); ctx.fillRect(29, -0.4, 5, 3.3);
         ctx.restore();
         ctx.restore();
 
-        const tapeStartY = 142;
-        const tapeEndY = 232;
+        // 결승 테이프
+        const tapeStartY = 144;
+        const tapeEndY = 236;
         if (!gameState.tapeBroken) {
           ctx.save();
           ctx.strokeStyle = '#23150c'; ctx.lineWidth = 7;
@@ -1042,13 +1142,15 @@
 
         ctx.clearRect(0, 0, W, H);
 
-        drawCloud((180 - gameState.bgScrollX * 0.08 + W) % W, 22, 0.85);
-        drawCloud((490 - gameState.bgScrollX * 0.08 + W) % W, 16, 0.95);
-        drawCloud((820 - gameState.bgScrollX * 0.08 + W) % W, 24, 0.85);
+        // 1. 구름 & 왼쪽 하늘의 파란 제비 2마리
+        drawCloud((170 - gameState.bgScrollX * 0.08 + W) % W, 18, 0.85);
+        drawCloud((480 - gameState.bgScrollX * 0.08 + W) % W, 14, 0.92);
+        drawCloud((830 - gameState.bgScrollX * 0.08 + W) % W, 20, 0.88);
 
-        drawSwallow(126, 46, -0.2);
-        drawSwallow(174, 38, -0.25);
+        drawSwallow(124, 34, -0.2);
+        drawSwallow(174, 26, -0.25);
 
+        // 2. 울타리
         ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
         ctx.fillStyle = '#64748b';
         ctx.fillRect(0, 102, W, 3);
@@ -1060,28 +1162,10 @@
         ctx.fillStyle = '#475569';
         for (let px = 20; px < W; px += 90) ctx.fillRect(px, 100, 4, 42);
 
+        // 3. 시안과 동일한 갈색 벽돌 학교 건물 & STAGE 전광판
+        drawSchoolBuilding();
+
         ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2.2;
-        ctx.fillStyle = '#e6cca0';
-        ctx.fillRect(310, 50, 170, 88); ctx.strokeRect(310, 50, 170, 88);
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(304, 44, 182, 6); ctx.strokeRect(304, 44, 182, 6);
-        ctx.fillStyle = '#e6cca0';
-        ctx.fillRect(378, 32, 34, 18); ctx.strokeRect(378, 32, 34, 18);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(395, 42, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(395, 42); ctx.lineTo(395, 37); ctx.moveTo(395, 42); ctx.lineTo(399, 42); ctx.stroke();
-
-        for (let r = 0; r < 2; r++) {
-          for (let c = 0; c < 5; c++) {
-            ctx.fillStyle = '#7dd3fc';
-            ctx.fillRect(324 + c * 31, 64 + r * 26, 16, 15);
-            ctx.strokeRect(324 + c * 31, 64 + r * 26, 16, 15);
-          }
-        }
-        ctx.fillStyle = '#93c5fd';
-        ctx.fillRect(384, 116, 22, 22); ctx.strokeRect(384, 116, 22, 22);
-
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(514, 94, 82, 34); ctx.strokeRect(514, 94, 82, 34);
         ctx.fillStyle = '#334155';
@@ -1091,11 +1175,12 @@
         ctx.fillStyle = '#4ade80';
         ctx.fillText(RHYTHM_PHASES[gameState.currentPhaseIndex].stageTag, 555, 121);
 
+        // 4. 잔디밭 & 나무 & 응원단
         ctx.fillStyle = '#84cc16'; ctx.fillRect(0, 138, W, 16);
-        ctx.fillStyle = '#65a30d'; ctx.fillRect(0, 152, W, 114);
+        ctx.fillStyle = '#65a30d'; ctx.fillRect(0, 152, W, 118);
 
         drawTree(54, 146, 1.0);
-        drawTree(262, 146, 0.95);
+        drawTree(258, 146, 0.95);
         drawTree(722, 146, 0.95);
         drawTree(855, 146, 1.0);
 
@@ -1114,27 +1199,29 @@
         ctx.fillText('파이팅!', 159, 89);
         ctx.fillText('파이팅!', 642, 89);
 
-        ctx.fillStyle = '#d97757'; ctx.fillRect(0, 156, W, 98);
+        // 5. 육상 트랙
+        ctx.fillStyle = '#d97757'; ctx.fillRect(0, 158, W, 98);
         ctx.fillStyle = '#fffbeb';
-        ctx.fillRect(0, 156, W, 3);
-        ctx.fillRect(0, 188, W, 2.5);
-        ctx.fillRect(0, 220, W, 2.5);
-        ctx.fillRect(0, 252, W, 3);
+        ctx.fillRect(0, 158, W, 3);
+        ctx.fillRect(0, 190, W, 2.5);
+        ctx.fillRect(0, 222, W, 2.5);
+        ctx.fillRect(0, 254, W, 3);
 
         const startX = 135, finishX = 875;
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.moveTo(finishX - 24, 157); ctx.lineTo(finishX + 36, 253); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(finishX - 24, 159); ctx.lineTo(finishX + 38, 255); ctx.stroke();
 
         ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = 'bold 15px "Jua"';
-        ctx.fillText('1', finishX - 38, 177);
-        ctx.fillText('2', finishX - 20, 209);
-        ctx.fillText('3', finishX - 2, 241);
+        ctx.fillText('1', finishX - 38, 179);
+        ctx.fillText('2', finishX - 20, 211);
+        ctx.fillText('3', finishX - 2, 243);
 
         ctx.fillStyle = '#ffffff'; ctx.font = 'bold 12px "Jua"';
-        ctx.fillText('70m', 430, 265);
-        ctx.fillText('80m', 575, 265);
-        ctx.fillText('90m', 735, 265);
+        ctx.fillText('70m', 430, 267);
+        ctx.fillText('80m', 575, 267);
+        ctx.fillText('90m', 735, 267);
 
+        // 6. 결승선 & 주자
         drawFinishGate(finishX);
 
         const span = finishX - startX;
@@ -1142,16 +1229,18 @@
         const playerX = startX + (gameState.playerDist / CONFIG.goalDistance) * span;
         const isTurbo = gameState.combo >= CONFIG.turboComboThreshold;
 
-        drawRunner(cpuX, 176, false, false, gameState.elapsedSec);
-        drawRunner(playerX, 212, true, isTurbo, gameState.elapsedSec);
+        drawRunner(cpuX, 178, false, false, gameState.elapsedSec);
+        drawRunner(playerX, 214, true, isTurbo, gameState.elapsedSec);
 
+        // 덤불
         ctx.fillStyle = '#4d7c0f'; ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(38, 264, 18, Math.PI, 0); ctx.arc(64, 264, 14, Math.PI, 0); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.arc(968, 264, 15, Math.PI, 0); ctx.arc(995, 264, 19, Math.PI, 0); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(38, 268, 18, Math.PI, 0); ctx.arc(64, 268, 14, Math.PI, 0); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(968, 268, 15, Math.PI, 0); ctx.arc(995, 268, 19, Math.PI, 0); ctx.fill(); ctx.stroke();
 
-        const staffTop = 268;
+        // 7. 하단 네온 리듬 트랙
+        const staffTop = 272;
         const staffGrad = ctx.createLinearGradient(0, staffTop, 0, H);
-        staffGrad.addColorStop(0, '#1e2b58'); staffGrad.addColorStop(1, '#121a3a');
+        staffGrad.addColorStop(0, '#1e2b58'); staffGrad.addColorStop(1, '#111836');
         ctx.fillStyle = staffGrad; ctx.fillRect(0, staffTop, W, H - staffTop);
 
         ctx.fillStyle = '#fde047'; ctx.fillRect(0, staffTop, W, 2.5);
@@ -1181,32 +1270,39 @@
         ctx.strokeText('★ HIT ★', CONFIG.targetX, CONFIG.targetY + 36); ctx.fillStyle = '#fde047'; ctx.fillText('★ HIT ★', CONFIG.targetX, CONFIG.targetY + 36);
         ctx.restore();
 
+        // 시안과 동일한 발광 네온 음표 구슬
         const noteColors = ['#eab308', '#ec4899', '#0ea5e9', '#f97316', '#a855f7'];
         for (let i = 0; i < gameState.notes.length; i++) {
           const note = gameState.notes[i];
           if (note.judged) continue;
+          const col = noteColors[note.colorIdx % 5];
           ctx.save();
-          ctx.shadowColor = noteColors[note.colorIdx % 5];
-          ctx.shadowBlur = 12;
-          ctx.fillStyle = noteColors[note.colorIdx % 5]; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
-          ctx.beginPath(); ctx.arc(note.x, CONFIG.targetY, 16.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowColor = col;
+          ctx.shadowBlur = 14;
+          ctx.strokeStyle = col; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(note.x, CONFIG.targetY, 21, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = col; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(note.x, CONFIG.targetY, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.shadowBlur = 0;
           ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('♪', note.x, CONFIG.targetY + 1);
+          ctx.fillText(note.symbol, note.x, CONFIG.targetY + 1);
           ctx.restore();
         }
 
+        // 판정 말풍선
         for (let i = 0; i < gameState.popups.length; i++) {
           const p = gameState.popups[i];
           ctx.save();
           ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#23150c'; ctx.lineWidth = 2.2;
-          ctx.beginPath(); ctx.roundRect(p.x - 52, p.y - 18, 104, 34, 9); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.roundRect(p.x - 58, p.y - 18, 116, 34, 9); ctx.fill(); ctx.stroke();
           ctx.font = 'bold 12px "Jua"'; ctx.textAlign = 'center';
           ctx.fillStyle = '#d84315'; ctx.fillText(p.topText, p.x, p.y - 4);
           ctx.fillStyle = '#23150c'; ctx.fillText(p.subText, p.x, p.y + 10);
           ctx.restore();
         }
 
+        // 안내 배너
         if (gameState.bannerTimer > 0 || gameState.status !== 'RUNNING') {
           const msg = gameState.status === 'SUCCESS' ? `🎉 100m 결승선 선착 승리! (${gameState.elapsedSec.toFixed(1)}초 / ${gameState.score}점)`
             : gameState.status === 'FAIL' ? `😢 라이벌이 결승선을 먼저 통과했어요! 다시 도전해 보세요!`
@@ -1242,7 +1338,6 @@
       ui.btnRestart.addEventListener('click', () => { ui.btnRestart.blur(); resetRoundState(true); });
       ui.btnHit.addEventListener('click', () => { ui.btnHit.blur(); handleBeatInput(); });
 
-      // 랭킹 모달 이벤트
       document.getElementById('btnRankBoard').addEventListener('click', () => {
         document.getElementById('rankSubmitBox').style.display = 'none';
         document.getElementById('rankModal').classList.add('open');
