@@ -2042,10 +2042,19 @@
 
       ui.btnHit.addEventListener('click', handleBeatInput);
 
+      // 버튼/체크박스 클릭 후 포커스가 남아 스페이스바가 UI를 재클릭하는 현상 원천 차단
+      document.querySelectorAll('button, input[type="checkbox"]').forEach((el) => {
+        el.addEventListener('focus', () => {
+          if (el.id !== 'inputNickname') el.blur();
+        });
+      });
+
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Space') {
-          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+          if (document.activeElement && document.activeElement.id === 'inputNickname') return;
           e.preventDefault();
+          e.stopPropagation();
+          if (e.repeat) return;
           if (gameState.status === 'idle') {
             warmUpAudio();
             resetRoundState(true);
@@ -2053,6 +2062,20 @@
             handleBeatInput();
           }
         }
+      }, true);
+
+      ui.optMute.addEventListener('change', (e) => {
+        saveData.mute = e.target.checked;
+        ui.lblMute.classList.toggle('active', saveData.mute);
+        persistSaveData();
+        e.target.blur();
+      });
+
+      ui.optReduce.addEventListener('change', (e) => {
+        saveData.reduceMotion = e.target.checked;
+        ui.lblReduce.classList.toggle('active', saveData.reduceMotion);
+        persistSaveData();
+        e.target.blur();
       });
 
       ui.optMute.addEventListener('change', (e) => {
