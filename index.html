@@ -4,1197 +4,2093 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>전력질주 리듬 레이스!</title>
-  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏆</text></svg>">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap');
+
+    :root {
+      --ink: #3b1f0e;
+      --cream: #fbf5e6;
+      --cream-dark: #f2e5cb;
+      --border: #9c744c;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      user-select: none;
+      -webkit-font-smoothing: antialiased;
     }
 
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background-color: #0d1624;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+    body {
       font-family: 'Noto Sans KR', sans-serif;
+      background: #0b1220;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px;
+      overflow-x: hidden;
     }
 
-    /* 1920x1080 기준 16:9 고정 비율 컨테이너 (화면 크기에 맞춰 비례 축소) */
-    #game-viewport {
-      width: 1920px;
-      height: 1080px;
-      position: relative;
-      transform-origin: center center;
-      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+    /* 16:9 비율 대응 (1920x1080 및 1366x768 잘림/가로 스크롤 방지) */
+    .game-frame {
+      width: 100%;
+      max-width: 1360px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 12px);
+      background: linear-gradient(180deg, #63bdf7 0%, #9ad9fc 30%, #d3eeff 56%, #d3eeff 100%);
+      border: 3px solid #1e293b;
+      border-radius: 14px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
       overflow: hidden;
-      background: linear-gradient(180deg, #6cc6ff 0%, #bce6ff 35%, #203b61 35%, #162945 100%);
-    }
-
-    /* 배경 이미지 레이어 (승인된 배경 이미지 적용) */
-    #bg-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: 1;
-      image-rendering: pixelated;
-    }
-
-    /* 상단 하늘 배경 보강 (UI 뒷배경) */
-    #sky-header-bg {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 30%;
-      background: linear-gradient(180deg, #64c2ff 0%, #9fdcff 70%, rgba(188, 230, 255, 0) 100%);
-      z-index: 2;
-      pointer-events: none;
-    }
-
-    /* ================= 1. 상단 0~16%: 타이틀 및 우측 버튼 ================= */
-    #header-area {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 16%;
-      z-index: 10;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .title-ribbon {
       position: relative;
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      background: linear-gradient(180deg, #fff5dc 0%, #f3d79b 100%);
-      border: 6px solid #5c3a18;
-      border-radius: 16px;
-      padding: 14px 56px;
-      box-shadow: 0 8px 0 #3b230d, inset 0 4px 0 #ffffff;
+      flex-direction: column;
     }
 
-    .title-ribbon::before,
-    .title-ribbon::after {
+    /* 상단 영역 (~29%) */
+    .sky-header {
+      position: relative;
+      padding: 8px 16px 4px;
+      flex: 0 0 auto;
+      z-index: 3;
+    }
+
+    .top-bar {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding-bottom: 6px;
+    }
+
+    /* 베이지·황금색 접힌 리본 배너 */
+    .ribbon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(180deg, #fff1d6 0%, #f7be7c 52%, #e5934c 100%);
+      border: 2.5px solid #4a2810;
+      border-radius: 10px;
+      padding: 3px 24px;
+      box-shadow: 0 4px 0 rgba(74, 40, 16, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .ribbon-wrap::before,
+    .ribbon-wrap::after {
       content: "";
       position: absolute;
-      top: 18px;
-      width: 48px;
-      height: 64px;
-      background: #c78338;
-      border: 5px solid #5c3a18;
+      top: 11px;
+      width: 34px;
+      height: 36px;
+      background: linear-gradient(180deg, #e39552, #c26a2b);
+      border: 2.5px solid #4a2810;
       z-index: -1;
     }
-    .title-ribbon::before {
-      left: -34px;
-      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%);
-    }
-    .title-ribbon::after {
-      right: -34px;
-      clip-path: polygon(0 0, 100% 0, 70% 50%, 100% 100%, 0 100%);
+
+    .ribbon-wrap::before {
+      left: -26px;
+      border-radius: 3px 0 0 3px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 26% 50%);
     }
 
-    .title-text {
+    .ribbon-wrap::after {
+      right: -26px;
+      border-radius: 0 3px 3px 0;
+      clip-path: polygon(0 0, 100% 0, 74% 50%, 100% 100%, 0 100%);
+    }
+
+    .ribbon-badge-svg {
+      width: 54px;
+      height: 36px;
+      display: block;
+    }
+
+    .ribbon-title {
       font-family: 'Jua', sans-serif;
-      font-size: 56px;
-      color: #ffca28;
-      text-shadow:
-        -3px -3px 0 #4a280a,
-         3px -3px 0 #4a280a,
-        -3px  3px 0 #4a280a,
-         3px  3px 0 #4a280a,
-         0px  6px 0 #2e1704;
-      letter-spacing: 2px;
+      font-size: clamp(1.45rem, 2.2vw, 2.05rem);
+      letter-spacing: 1px;
+      background: linear-gradient(180deg, #fff6bd 8%, #ffd43b 52%, #f59f00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0px 2.5px 0px #3b1904)
+              drop-shadow(1.5px 0px 0px #3b1904)
+              drop-shadow(-1.5px 0px 0px #3b1904)
+              drop-shadow(0px -1.5px 0px #3b1904);
     }
 
-    .title-deco {
-      font-size: 46px;
-      filter: drop-shadow(2px 4px 0 #4a280a);
-    }
-
-    /* 우측 상단 컨트롤 & 남은 거리 */
-    .top-right-controls {
+    .top-right {
       position: absolute;
-      right: 36px;
-      top: 22px;
+      right: 0;
+      top: 0;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 10px;
+      gap: 4px;
     }
 
-    .top-btn-row {
+    .pill-row {
       display: flex;
-      gap: 12px;
+      gap: 6px;
     }
 
-    .mini-btn {
-      background: linear-gradient(180deg, #e1f2ff 0%, #b4d8f5 100%);
-      border: 4px solid #3c5d7a;
-      border-radius: 10px;
-      padding: 8px 18px;
-      font-size: 20px;
-      font-weight: 900;
-      color: #1c344a;
+    .pill-btn {
+      background: linear-gradient(180deg, #ffffff 0%, #dcebf7 100%);
+      border: 1.8px solid #5f82a6;
+      border-radius: 8px;
+      padding: 3px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #1e293b;
       cursor: pointer;
-      box-shadow: 0 4px 0 #284157;
-      transition: transform 0.08s;
-    }
-    .mini-btn:active {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 #284157;
-    }
-
-    .distance-badge {
-      background: linear-gradient(180deg, #fff8e6 0%, #ebd19e 100%);
-      border: 4px solid #6b451c;
-      border-radius: 10px;
-      padding: 6px 20px;
-      font-size: 22px;
-      font-weight: 900;
-      color: #3d240b;
-      box-shadow: 0 4px 0 #472c10;
-    }
-
-    /* ================= 2. 상단 16~27%: 정보 표시창 6개 1줄 배치 ================= */
-    #status-bar-area {
-      position: absolute;
-      top: 16%;
-      left: 0;
-      width: 100%;
-      height: 11%;
-      z-index: 10;
-      padding: 0 36px;
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 18px;
+      display: inline-flex;
       align-items: center;
+      gap: 4px;
+      user-select: none;
+      box-shadow: 0 2px 0 rgba(30, 41, 59, 0.16);
+      transition: transform 0.08s ease, background 0.15s ease;
     }
 
-    .status-card {
-      height: 100%;
-      background: linear-gradient(180deg, #fffdf7 0%, #f5ebd6 100%);
-      border: 4px solid #754e24;
-      border-radius: 12px;
-      box-shadow: 0 5px 0 #4a3014, inset 0 0 0 3px #e3cfa8;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      position: relative;
-      padding: 6px;
+    .pill-btn:hover {
+      background: #ffffff;
     }
 
-    /* 픽셀풍 모서리 장식 */
-    .status-card::before {
-      content: "";
+    .pill-btn.active {
+      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+      border-color: #b45309;
+      color: #78350f;
+    }
+
+    .pill-btn input {
       position: absolute;
-      inset: 5px;
-      border: 2px solid #c9af82;
-      border-radius: 6px;
+      opacity: 0;
+      width: 0;
+      height: 0;
       pointer-events: none;
     }
 
-    .status-label {
-      font-size: 20px;
-      font-weight: 700;
-      color: #5c4328;
-      margin-bottom: 2px;
+    .dist-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #3b1f0e;
+      background: #fdf6e7;
+      padding: 3px 12px;
+      border-radius: 8px;
+      border: 1.8px solid #9c744c;
+      box-shadow: 0 2px 0 rgba(120, 83, 50, 0.22);
     }
 
-    .status-value {
-      font-size: 30px;
-      font-weight: 900;
-      color: #26180a;
-      line-height: 1.15;
-    }
-
-    .status-value.turbo-active {
-      color: #d9480f;
-      text-shadow: 0 0 8px rgba(255, 169, 77, 0.8);
-    }
-
-    .status-sub {
-      font-size: 16px;
-      font-weight: 700;
-      color: #7a5c3c;
+    /* 정보 칸 6개: 크림색 양피지 느낌 + 픽셀 모서리 장식 + 이중 테두리 */
+    .hud-panel {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
       margin-top: 2px;
     }
 
-    /* ================= 3. 상단 27~30%: 게임 조작 방법 안내 ================= */
-    #guide-bar-area {
-      position: absolute;
-      top: 27%;
-      left: 0;
-      width: 100%;
-      height: 3.5%;
-      z-index: 10;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 28px;
-      font-size: 20px;
-      font-weight: 900;
-      color: #1a2b3c;
-      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    .hud-card {
+      background: linear-gradient(180deg, #fffdf7 0%, var(--cream) 70%, var(--cream-dark) 100%);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      box-shadow: 0 2px 0 rgba(120, 83, 50, 0.26);
     }
 
-    .guide-divider {
-      color: #5b7a96;
-    }
-
-    /* ================= 4. 중앙 30~74%: 메인 게임 캔버스 (운동장 & 캐릭터) ================= */
-    #canvas-area {
-      position: absolute;
-      top: 30%;
-      left: 0;
-      width: 100%;
-      height: 44%;
-      z-index: 5;
-    }
-
-    #game-canvas {
-      width: 100%;
+    .hud-inner {
+      position: relative;
+      border: 1.5px solid #cbb089;
+      border-radius: 5px;
+      padding: 3px 4px;
+      text-align: center;
       height: 100%;
-      display: block;
-      image-rendering: pixelated;
-    }
-
-    /* ================= 5. 하단 74~88%: 리듬 게임 영역 ================= */
-    #rhythm-area {
-      position: absolute;
-      top: 74%;
-      left: 0;
-      width: 100%;
-      height: 14%;
-      z-index: 10;
-      background: linear-gradient(180deg, #1b365d 0%, #132744 100%);
-      border-top: 5px solid #0d1b30;
-      border-bottom: 5px solid #0d1b30;
       display: flex;
-      align-items: center;
-      overflow: hidden;
-    }
-
-    #rhythm-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-
-    /* ================= 6. 하단 88~96%: 조작 버튼 영역 (빈 공간 없이 밀착) ================= */
-    #controls-area {
-      position: absolute;
-      top: 88%;
-      left: 0;
-      width: 100%;
-      height: 8%;
-      z-index: 10;
-      background: #142742;
-      display: flex;
+      flex-direction: column;
       justify-content: center;
-      align-items: center;
-      gap: 20px;
-      padding: 0 40px;
+      background-image:
+        linear-gradient(#8c6239, #8c6239), linear-gradient(#8c6239, #8c6239),
+        linear-gradient(#8c6239, #8c6239), linear-gradient(#8c6239, #8c6239),
+        linear-gradient(#8c6239, #8c6239), linear-gradient(#8c6239, #8c6239),
+        linear-gradient(#8c6239, #8c6239), linear-gradient(#8c6239, #8c6239);
+      background-repeat: no-repeat;
+      background-size: 7px 2px, 2px 7px, 7px 2px, 2px 7px, 7px 2px, 2px 7px, 7px 2px, 2px 7px;
+      background-position: 2px 2px, 2px 2px, calc(100% - 2px) 2px, calc(100% - 2px) 2px, 2px calc(100% - 2px), 2px calc(100% - 2px), calc(100% - 2px) calc(100% - 2px), calc(100% - 2px) calc(100% - 2px);
     }
 
-    .game-btn {
-      height: 62px;
-      padding: 0 32px;
-      border-radius: 12px;
-      border: 4px solid #0d1829;
-      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
-      box-shadow: 0 5px 0 #09111e, inset 0 3px 0 #ffffff;
-      font-size: 24px;
-      font-weight: 900;
+    .hud-lbl {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #5d4037;
+    }
+
+    .hud-val {
+      font-family: 'Jua', sans-serif;
+      font-size: clamp(1.05rem, 1.45vw, 1.28rem);
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .hud-val.running {
       color: #1e293b;
-      cursor: pointer;
+    }
+
+    .hud-val.turbo {
+      color: #c2410c;
+    }
+
+    .hud-sub {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #795548;
+    }
+
+    .hud-sub.turbo-sub {
+      color: #ea580c;
+    }
+
+    .rule-strip {
+      margin-top: 4px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #1e293b;
       display: flex;
-      align-items: center;
       justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 10px;
-      transition: transform 0.06s;
     }
 
-    .game-btn:active {
-      transform: translateY(4px);
-      box-shadow: 0 1px 0 #09111e;
+    .rule-divider {
+      color: #6b9ac4;
+      font-weight: 400;
     }
 
-    .game-btn.primary-hit {
-      width: 420px;
-      background: linear-gradient(180deg, #56b4f9 0%, #2472b8 100%);
-      border-color: #0e2c4a;
-      color: #ffffff;
-      text-shadow: 0 2px 2px rgba(0, 0, 0, 0.6);
-      box-shadow: 0 5px 0 #0a2036, inset 0 3px 0 #9ad4ff;
-    }
-
-    /* ================= 7. 하단 96~100%: 저장 및 플레이 상태 바 ================= */
-    #footer-area {
-      position: absolute;
-      top: 96%;
-      left: 0;
+    /* 경기장 + 리듬 영역 (~59%) */
+    .canvas-box {
+      flex: 1 1 auto;
       width: 100%;
-      height: 4%;
-      z-index: 10;
-      background: #0d1a2d;
-      padding: 0 32px;
+      min-height: 0;
+      position: relative;
+      display: flex;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 하단 버튼 & 상태 표시 (~12%) */
+    .bottom-controls {
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, #1d3557 0%, #152642 100%);
+      border-top: 2px solid #2b4c7e;
+      padding: 7px 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .ctrl-btn {
+      font-family: 'Jua', sans-serif;
+      font-size: 0.96rem;
+      padding: 6px 18px;
+      border: 2px solid #0f172a;
+      border-bottom-width: 3.5px;
+      border-radius: 8px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.06s ease, filter 0.12s ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) {
+      filter: brightness(1.04);
+    }
+
+    .ctrl-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      border-bottom-width: 2px;
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-neutral,
+    .btn-rank {
+      background: linear-gradient(180deg, #ffffff 0%, #d8e1eb 100%);
+      color: #1e293b;
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.35);
+    }
+
+    .btn-hit {
+      min-width: 255px;
+      background: linear-gradient(180deg, #56ccf2 0%, #2f80ed 100%);
+      border-color: #93c5fd;
+      border-bottom-color: #1d4ed8;
+      color: #ffffff;
+      text-shadow: 1px 1px 0 #0f172a;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+
+    .meta-footer {
+      flex: 0 0 auto;
+      background: #101b30;
+      color: #cbd5e1;
+      padding: 4px 18px;
+      font-size: 0.72rem;
+      font-weight: 700;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 18px;
-      font-weight: 700;
-      color: #cbd5e1;
-      border-top: 2px solid #1e3554;
+      gap: 6px;
     }
 
-    /* ================= 결과 / 랭킹 모달 ================= */
-    #modal-overlay {
+    /* 온라인 랭킹 모달 */
+    .modal-backdrop {
       position: absolute;
       inset: 0;
-      background: rgba(9, 17, 30, 0.78);
-      z-index: 50;
+      background: rgba(15, 23, 42, 0.65);
       display: none;
       justify-content: center;
       align-items: center;
+      z-index: 20;
+      padding: 16px;
     }
 
-    .modal-box {
-      width: 680px;
-      background: linear-gradient(180deg, #fffdf7 0%, #f3e4c3 100%);
-      border: 6px solid #5c3a18;
-      border-radius: 20px;
-      padding: 36px;
-      text-align: center;
-      box-shadow: 0 12px 0 #2e1b09;
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fdf7ea;
+      border: 3px solid #3b1f0e;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
     }
 
     .modal-title {
       font-family: 'Jua', sans-serif;
-      font-size: 46px;
-      color: #d9480f;
-      margin-bottom: 16px;
+      font-size: 1.35rem;
+      color: #3b1f0e;
+      text-align: center;
+      margin-bottom: 10px;
     }
 
-    .modal-desc {
-      font-size: 24px;
+    .rank-submit-box {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #fff;
+      padding: 8px;
+      border: 1.5px solid #c8a986;
+      border-radius: 10px;
+    }
+
+    .rank-submit-box input {
+      flex: 1;
+      padding: 6px 10px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 7px;
+      font-family: 'Noto Sans KR', sans-serif;
+      font-size: 0.85rem;
       font-weight: 700;
-      color: #3d240b;
-      margin-bottom: 24px;
-      line-height: 1.5;
+    }
+
+    .rank-submit-box button {
+      background: #f97316;
+      color: #fff;
+      border: 2px solid #3b1f0e;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-family: 'Jua', sans-serif;
+      cursor: pointer;
     }
 
     .rank-list {
-      background: #fff;
-      border: 3px solid #c9af82;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 24px;
-      text-align: left;
-      font-size: 20px;
-      font-weight: 700;
-      color: #2b1a08;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
     }
+
     .rank-item {
       display: flex;
       justify-content: space-between;
-      padding: 8px 12px;
-      border-bottom: 1px dashed #e2d1b3;
+      align-items: center;
+      background: #fff;
+      border: 1.5px solid #e2d1b7;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
     }
-    .rank-item:last-child {
-      border-bottom: none;
+
+    .rank-item.top1 {
+      background: #fef9c3;
+      border-color: #eab308;
+    }
+
+    .modal-close {
+      width: 100%;
+      padding: 8px;
+      background: #334155;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Jua', sans-serif;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .game-frame {
+        aspect-ratio: auto;
+        min-height: 94vh;
+      }
+      .top-right {
+        position: static;
+        flex-direction: row;
+        align-items: center;
+        margin-left: 8px;
+      }
+      .top-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .hud-panel {
+        grid-template-columns: repeat(3, 1fr);
+      }
     }
   </style>
 </head>
 <body>
-  <div id="game-viewport">
-    <!-- 1단계에서 생성한 배경 이미지 적용 -->
-    <img id="bg-layer" src="background.png" alt="학교 운동장 배경" onerror="this.style.display='none'" />
-    <div id="sky-header-bg"></div>
-
-    <!-- 상단 0~16%: 타이틀 & 설정 -->
-    <header id="header-area">
-      <div class="title-ribbon">
-        <span class="title-deco">🍁🏆</span>
-        <h1 class="title-text">전력질주 리듬 레이스!</h1>
-        <span class="title-deco">🌾🍁</span>
-      </div>
-
-      <div class="top-right-controls">
-        <div class="top-btn-row">
-          <button id="btn-mute" class="mini-btn">🔊 음소거</button>
-          <button id="btn-motion" class="mini-btn">✨ 움직임 줄이기</button>
+  <div class="game-frame">
+    <!-- 상단 타이틀 및 HUD 영역 -->
+    <div class="sky-header">
+      <div class="top-bar">
+        <div class="ribbon-wrap">
+          <!-- 단풍잎 + 금트로피 (왼쪽) -->
+          <svg class="ribbon-badge-svg" viewBox="0 0 54 38">
+            <path d="M13,15 L5,10 L8,16 L2,19 L9,22 L7,28 L14,23 L16,30 L18,23 L23,25 L19,18 Z" fill="#ea580c" stroke="#3b1904" stroke-width="1.5"/>
+            <path d="M27,5 H44 V16 C44,22 39,25 35.5,25 C32,25 27,22 27,16 Z" fill="#ffd43b" stroke="#3b1904" stroke-width="1.8"/>
+            <path d="M27,9 H22.5 C20.5,9 20.5,15 26,16 M44,9 H48.5 C50.5,9 50.5,15 45,16" fill="none" stroke="#3b1904" stroke-width="1.8"/>
+            <rect x="33.5" y="25" width="4" height="5" fill="#f59f00" stroke="#3b1904" stroke-width="1.5"/>
+            <rect x="28" y="30" width="15" height="4" rx="1" fill="#8c4a1c" stroke="#3b1904" stroke-width="1.5"/>
+          </svg>
+          <span class="ribbon-title">전력질주 리듬 레이스!</span>
+          <!-- 황금 월계수 + 단풍잎 (오른쪽) -->
+          <svg class="ribbon-badge-svg" viewBox="0 0 54 38">
+            <path d="M5,31 Q16,23 23,8" fill="none" stroke="#4a2810" stroke-width="2"/>
+            <ellipse cx="10" cy="23" rx="5" ry="2.5" transform="rotate(-38 10 23)" fill="#eab308" stroke="#4a2810" stroke-width="1.3"/>
+            <ellipse cx="15" cy="16" rx="5" ry="2.5" transform="rotate(-38 15 16)" fill="#facc15" stroke="#4a2810" stroke-width="1.3"/>
+            <ellipse cx="20" cy="10" rx="4.5" ry="2.2" transform="rotate(-38 20 10)" fill="#fde047" stroke="#4a2810" stroke-width="1.3"/>
+            <ellipse cx="15" cy="26" rx="5" ry="2.5" transform="rotate(18 15 26)" fill="#ca8a04" stroke="#4a2810" stroke-width="1.3"/>
+            <ellipse cx="20" cy="19" rx="5" ry="2.5" transform="rotate(18 20 19)" fill="#eab308" stroke="#4a2810" stroke-width="1.3"/>
+            <path d="M39,14 L32,10 L34,16 L28,19 L35,22 L33,28 L40,23 L42,30 L44,23 L49,25 L45,18 L49,12 L43,15 Z" fill="#ea580c" stroke="#3b1904" stroke-width="1.5"/>
+          </svg>
         </div>
-        <div class="distance-badge" id="ui-remain-dist">⏱️ 남은 거리: 100m / 100m</div>
-      </div>
-    </header>
 
-    <!-- 상단 16~27%: 6개 상태창 한 줄 배치 -->
-    <section id="status-bar-area">
-      <div class="status-card">
-        <div class="status-label">진행 상태:</div>
-        <div class="status-value" id="ui-state">대기 중</div>
+        <div class="top-right">
+          <div class="pill-row">
+            <label class="pill-btn" id="lblMute"><input type="checkbox" id="optMute" /> 🔇 음소거</label>
+            <label class="pill-btn" id="lblReduceMotion"><input type="checkbox" id="optReduceMotion" /> ✨ 움직임 줄이기</label>
+          </div>
+          <div class="dist-badge" id="uiRemainDist">⏱️ 남은 거리: 100m / 100m</div>
+        </div>
       </div>
-      <div class="status-card">
-        <div class="status-label">내 위치:</div>
-        <div class="status-value" id="ui-player-dist">0.0m</div>
-      </div>
-      <div class="status-card">
-        <div class="status-label">라이벌:</div>
-        <div class="status-value" id="ui-rival-dist">0.0m</div>
-      </div>
-      <div class="status-card">
-        <div class="status-label">콤보:</div>
-        <div class="status-value" id="ui-combo">🔥 0 COMBO</div>
-        <div class="status-sub" id="ui-turbo-sub">(10콤보 터보)</div>
-      </div>
-      <div class="status-card">
-        <div class="status-label">박자 단계:</div>
-        <div class="status-value" id="ui-stage">1단계</div>
-        <div class="status-sub" id="ui-stage-sub">(기본 박자)</div>
-      </div>
-      <div class="status-card">
-        <div class="status-label">점수:</div>
-        <div class="status-value" id="ui-score">0점</div>
-        <div class="status-sub" id="ui-best-score">(최고: 0점)</div>
-      </div>
-    </section>
 
-    <!-- 상단 27~30%: 조작 안내 -->
-    <div id="guide-bar-area">
-      <span>🎮 조작: 음표가 ★ HIT ★ 원에 겹칠 때 SPACE 키</span>
-      <span class="guide-divider">|</span>
-      <span>🔥 규칙: 연속 적중 시 가속 · 10콤보 달성 시 불꽃 터보!</span>
-      <span class="guide-divider">|</span>
-      <span>🏁 목표: 라이벌보다 먼저 100m 결승선(FINISH) 통과 시 승리</span>
+      <!-- 6개 정보 카드 -->
+      <div class="hud-panel">
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl">진행 상태:</div><div class="hud-val" id="uiState">대기 중</div></div></div>
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl">내 위치:</div><div class="hud-val" id="uiPlayerDist">0.0m</div></div></div>
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl">라이벌:</div><div class="hud-val" id="uiCpuDist">0.0m</div></div></div>
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl" id="uiComboLbl">콤보:</div><div class="hud-val" id="uiCombo">0 COMBO</div><div class="hud-sub" id="uiComboSub">(10콤보 터보)</div></div></div>
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl">박자 단계:</div><div class="hud-val" id="uiPhase">1단계</div><div class="hud-sub" id="uiPhaseSub">(기본 박자)</div></div></div>
+        <div class="hud-card"><div class="hud-inner"><div class="hud-lbl">점수:</div><div class="hud-val" id="uiScore">0점</div><div class="hud-sub" id="uiBestScore">(최고: 0점)</div></div></div>
+      </div>
+
+      <div class="rule-strip">
+        <span>🎮 조작: 음표가 <strong>★ HIT ★</strong> 원에 겹칠 때 <strong>SPACE</strong> 키</span>
+        <span class="rule-divider">|</span>
+        <span>🔥 규칙: 연속 적중 시 가속 · <strong>10콤보 달성 시 불꽃 터보!</strong></span>
+        <span class="rule-divider">|</span>
+        <span>🏁 목표: 라이벌보다 먼저 <strong>100m 결승선(FINISH)</strong> 통과 시 승리</span>
+      </div>
     </div>
 
-    <!-- 중앙 30~74%: 운동장 및 캐릭터 렌더링 캔버스 -->
-    <main id="canvas-area">
-      <canvas id="game-canvas" width="1920" height="475"></canvas>
-    </main>
+    <!-- 경기장 + 리듬 트랙 캔버스 -->
+    <div class="canvas-box"><canvas id="gameCanvas"></canvas></div>
 
-    <!-- 하단 74~88%: 리듬 게임 트랙 캔버스 -->
-    <section id="rhythm-area">
-      <canvas id="rhythm-canvas" width="1920" height="152"></canvas>
-    </section>
+    <!-- 하단 컨트롤 버튼 (워터마크 제거 완료) -->
+    <div class="bottom-controls">
+      <button type="button" class="ctrl-btn btn-neutral" id="btnStart">▶ 게임 시작</button>
+      <button type="button" class="ctrl-btn btn-neutral" id="btnPause" disabled>⏸ 일시정지</button>
+      <button type="button" class="ctrl-btn btn-neutral" id="btnRestart">↻ 다시 시작</button>
+      <button type="button" class="ctrl-btn btn-hit" id="btnHit" disabled>★ SPACE 박자 맞추기 ★</button>
+      <button type="button" class="ctrl-btn btn-rank" id="btnRankBoard">🏆 온라인 랭킹</button>
+    </div>
 
-    <!-- 하단 88~96%: 조작 버튼 -->
-    <section id="controls-area">
-      <button id="btn-start" class="game-btn">▶ 게임 시작</button>
-      <button id="btn-pause" class="game-btn">⏸ 일시정지</button>
-      <button id="btn-restart" class="game-btn">↻ 다시 시작</button>
-      <button id="btn-hit" class="game-btn primary-hit">★ SPACE 박자 맞추기 ★</button>
-      <button id="btn-rank" class="game-btn">🏆 온라인 랭킹</button>
-    </section>
+    <!-- 하단 상태 바 ("저장 상태" 오타 수정 유지) -->
+    <div class="meta-footer">
+      <span id="storageNotice">저장 상태: 정상 (Supabase 온라인 연동)</span>
+      <span id="playLogText">플레이 기록: 대기 중</span>
+    </div>
 
-    <!-- 하단 96~100%: 푸터 상태 바 -->
-    <footer id="footer-area">
-      <span id="ui-save-status">저장 상태: 정상 (로컬 및 온라인 랭킹 연동 준비)</span>
-      <span id="ui-play-record">플레이 기록: 대기 중</span>
-    </footer>
-
-    <!-- 승리/패배 및 랭킹 모달 -->
-    <div id="modal-overlay">
-      <div class="modal-box">
-        <div class="modal-title" id="modal-title">🏆 경기 결과</div>
-        <div class="modal-desc" id="modal-desc"></div>
-        <div class="rank-list" id="modal-rank-list"></div>
-        <button id="btn-modal-close" class="game-btn" style="margin: 0 auto; width: 220px;">확인</button>
+    <!-- 온라인 랭킹 모달 -->
+    <div class="modal-backdrop" id="rankModal">
+      <div class="modal-card">
+        <div class="modal-title">🏆 실시간 온라인 명예의 전당 (TOP 5)</div>
+        <div class="rank-submit-box" id="rankSubmitBox" style="display:none;">
+          <input type="text" id="inputNickname" maxlength="10" placeholder="닉네임 입력 (최대 10자)" />
+          <button type="button" id="btnSubmitScore">기록 등록</button>
+        </div>
+        <div id="rankToast" style="display:none; text-align:center; color:#b91c1c; font-size:0.82rem; font-weight:700; margin-bottom:8px;"></div>
+        <ul class="rank-list" id="rankList">
+          <li class="rank-item">랭킹 데이터를 불러오는 중...</li>
+        </ul>
+        <button type="button" class="modal-close" id="btnCloseRank">닫기</button>
       </div>
     </div>
   </div>
 
   <script>
-    /* ==========================================================================
-       1. 뷰포트 비례 스케일링 (1920x1080 / 1366x768 등 어떤 창에서도 100% 맞춤)
-       ========================================================================== */
-    const viewport = document.getElementById('game-viewport');
-    function resizeViewport() {
-      const scaleX = window.innerWidth / 1920;
-      const scaleY = window.innerHeight / 1080;
-      const scale = Math.min(scaleX, scaleY);
-      viewport.style.transform = `scale(${scale})`;
-    }
-    window.addEventListener('resize', resizeViewport);
-    resizeViewport();
+    (() => {
+      // ============================================================
+      // 1. 기존 게임 설정 및 Supabase 연동 (수정 없이 보존)
+      // ============================================================
+      const SUPABASE_URL = 'https://zkxrrtatcvtjvzlbezjh.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_EiW7pFGVGCiP-fzVzS4AiA_gkUyQKW4';
 
-    /* ==========================================================================
-       2. 웹 오디오 합성기 (별도 mp3 없이 경쾌한 리듬 & 효과음 재생)
-       ========================================================================== */
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-      }
-      init() {
-        if (!this.ctx) {
-          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-      }
-      playTone(freq, type, duration, vol = 0.15) {
-        if (this.muted || !this.ctx) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start();
-        osc.stop(this.ctx.currentTime + duration);
-      }
-      playBeat() {
-        this.playTone(220, 'triangle', 0.08, 0.1);
-      }
-      playHit(isGreat) {
-        if (isGreat) {
-          this.playTone(587.33, 'square', 0.12, 0.14);
-          setTimeout(() => this.playTone(880, 'square', 0.18, 0.14), 50);
-        } else {
-          this.playTone(440, 'triangle', 0.12, 0.14);
-        }
-      }
-      playMiss() {
-        this.playTone(140, 'sawtooth', 0.2, 0.12);
-      }
-      playWin() {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-          setTimeout(() => this.playTone(f, 'square', 0.25, 0.15), i * 110);
-        });
-      }
-    }
-    const sound = new SoundEngine();
-
-    /* ==========================================================================
-       3. 게임 상태 및 데이터 관리
-       ========================================================================== */
-    const state = {
-      status: 'IDLE', // IDLE, RUNNING, PAUSED, FINISHED
-      playerDist: 0,
-      rivalDist: 0,
-      playerSpeed: 0,
-      rivalSpeed: 4.8,
-      combo: 0,
-      score: 0,
-      bestScore: Number(localStorage.getItem('rhythm_race_best') || 0),
-      stage: 1,
-      isTurbo: false,
-      reduceMotion: false,
-      animTime: 0,
-      notes: [],
-      nextNoteId: 1,
-      spawnTimer: 0,
-      judgments: [], // { text, color, x, y, alpha, timer }
-      hitPulse: 0,
-      bgLoaded: false
-    };
-
-    const bgImg = document.getElementById('bg-layer');
-    bgImg.onload = () => { state.bgLoaded = true; };
-    if (bgImg.complete && bgImg.naturalWidth > 0) state.bgLoaded = true;
-
-    const NOTE_COLORS = [
-      { fill: '#ffd43b', stroke: '#fff3bf', glow: '#fab005' },
-      { fill: '#ff6b9d', stroke: '#ffd6e5', glow: '#f06595' },
-      { fill: '#4dabf7', stroke: '#d0ebff', glow: '#339af0' },
-      { fill: '#ff922b', stroke: '#ffe8cc', glow: '#fd7e14' },
-      { fill: '#9775fa', stroke: '#e5dbff', glow: '#7950f2' }
-    ];
-
-    /* ==========================================================================
-       4. 고밀도 픽셀 아트 캐릭터 스프라이트 렌더러 (오른쪽 측면 달리기 애니메이션)
-       ========================================================================== */
-    function drawPixelCharacter(ctx, x, y, isPlayer, runPhase, isTurbo, scale = 4) {
-      ctx.save();
-      ctx.translate(Math.round(x), Math.round(y));
-
-      // 터보 황금빛 불꽃 오라 및 잔상
-      if (isTurbo && !state.reduceMotion) {
-        const flicker = Math.sin(state.animTime * 28) * 6;
-        const grad = ctx.createRadialGradient(0, -55, 10, 0, -55, 95 + flicker);
-        grad.addColorStop(0, 'rgba(255, 250, 200, 0.95)');
-        grad.addColorStop(0.45, 'rgba(255, 190, 30, 0.85)');
-        grad.addColorStop(0.8, 'rgba(255, 90, 0, 0.45)');
-        grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(-8, -56, 95 + flicker, 0, Math.PI * 2);
-        ctx.fill();
-
-        // 불꽃 파티클
-        for (let i = 0; i < 6; i++) {
-          const px = -30 - ((state.animTime * 180 + i * 25) % 90);
-          const py = -20 - (i * 14) + Math.sin(state.animTime * 15 + i) * 6;
-          ctx.fillStyle = i % 2 === 0 ? '#fff3bf' : '#ff922b';
-          ctx.fillRect(px, py, 8, 8);
-        }
+      let supabaseClient = null;
+      if (window.supabase && SUPABASE_URL.startsWith('http')) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       }
 
-      // 발밑 그림자
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
-      ctx.beginPath();
-      ctx.ellipse(0, 4, 34, 10, 0, 0, Math.PI * 2);
-      ctx.fill();
+      const LOGICAL_W = 1280;
+      const LOGICAL_H = 440;
+      const RHYTHM_TOP = 312;
 
-      // 달리기 상하 바운스 및 팔다리 각도 (6프레임 사이클)
-      const cycle = Math.floor(runPhase * 6) % 6;
-      const bounceY = [0, -6, -3, 0, -6, -3][cycle];
-      const legSwing = [-16, -8, 12, 18, 6, -12][cycle];
-      const armSwing = [14, 6, -12, -16, -6, 10][cycle];
-
-      ctx.translate(0, bounceY);
-
-      const p = (gx, gy, gw, gh, color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(gx * scale, gy * scale, gw * scale, gh * scale);
+      const CONFIG = {
+        goalDistance: 100,
+        cpuSpeedPerSec: 3.25,
+        playerBaseSpeed: 1.65,
+        targetX: 176,
+        targetY: 374,
+        hitWindowPx: 50,
+        turboComboThreshold: 10
       };
 
-      const suitMain = isPlayer ? '#1c64d1' : '#d6334c';
-      const suitDark = isPlayer ? '#103c85' : '#8f1d30';
-      const suitStripe = '#ffffff';
-      const hairMain = isPlayer ? '#6e4226' : '#f06595';
-      const hairLight = isPlayer ? '#9c633e' : '#ff99bb';
-      const hairDark = isPlayer ? '#452613' : '#a62655';
-      const skin = '#ffe0c8';
-      const skinShadow = '#eab696';
-      const outline = '#26140a';
+      const STORAGE_KEY = 'rhythm_sprint_maple_hd_v3';
+      const DEFAULT_SAVE = { bestScore: 0, mute: false, reduceMotion: false };
+      let saveData = { ...DEFAULT_SAVE };
 
-      // --- 뒤쪽 팔 ---
-      p(-2 - armSwing * 0.25, -16, 4, 8, suitDark);
-      p(-2 - armSwing * 0.3, -9, 3, 3, skinShadow);
-
-      // --- 뒤쪽 다리 & 운동화 ---
-      p(-3 - legSwing * 0.35, -8, 5, 6, suitDark);
-      p(-4 - legSwing * 0.45, -3, 7, 3, '#ffffff');
-      p(-4 - legSwing * 0.45, -1, 7, 1, isPlayer ? '#2b8a3e' : '#c92a2a');
-
-      // --- 앞쪽 다리 & 운동화 ---
-      p(-1 + legSwing * 0.35, -8, 5, 6, suitMain);
-      p(0 + legSwing * 0.35, -8, 1, 5, suitStripe);
-      p(-1 + legSwing * 0.45, -3, 8, 3, '#ffffff');
-      p(-1 + legSwing * 0.45, -1, 8, 1, isPlayer ? '#1971c2' : '#e03131');
-
-      // --- 몸통 (체육복 상의) ---
-      p(-5, -18, 10, 10, outline);
-      p(-4, -17, 8, 8, suitMain);
-      p(-4, -17, 2, 8, suitDark);
-      p(1, -17, 1, 8, suitStripe); // 흰색 포인트 줄
-      p(-2, -18, 5, 2, '#ffffff'); // 카라
-
-      // --- 앞쪽 팔 ---
-      p(-1 + armSwing * 0.25, -16, 4, 7, suitMain);
-      p(0 + armSwing * 0.25, -16, 1, 6, suitStripe);
-      p(0 + armSwing * 0.3, -10, 4, 3, skin);
-
-      // --- 포니테일 머리카락 (흔들림 애니메이션) ---
-      const tailWave = Math.sin(runPhase * Math.PI * 2) * 1.5;
-      p(-12, -30 + tailWave, 7, 9, outline);
-      p(-11, -29 + tailWave, 6, 7, hairMain);
-      p(-10, -28 + tailWave, 4, 3, hairLight);
-      p(-11, -24 + tailWave, 5, 2, hairDark);
-      // 머리끈 / 리본
-      p(-6, -29, 3, 4, isPlayer ? '#ffd43b' : '#ffe066');
-
-      // --- 머리 & 얼굴 (오른쪽 측면 3/4 뷰) ---
-      p(-6, -33, 14, 15, outline);
-      p(-5, -32, 12, 13, skin);
-      // 머리카락 덮개
-      p(-6, -33, 13, 6, hairMain);
-      p(-6, -28, 5, 8, hairMain);
-      p(-3, -31, 8, 2, hairLight); // 머릿결 하이라이트
-      p(3, -29, 4, 3, hairMain);   // 앞머리
-
-      // 눈 (초롱초롱한 애니메이션 스타일)
-      p(3, -26, 3, 4, '#1b110a');
-      p(3, -26, 1, 1, '#ffffff'); // 눈 하이라이트
-      p(5, -24, 1, 2, isPlayer ? '#1c7ed6' : '#e64980');
-
-      // 홍조 및 미소
-      p(1, -22, 2, 1, '#ff8787');
-      p(4, -21, 2, 1, '#d9480f');
-
-      ctx.restore();
-    }
-
-    /* ==========================================================================
-       5. 메인 운동장 캔버스 렌더링 (배경 이미지 + 결승선 + 플레이어 + 라이벌)
-       ========================================================================== */
-    const gameCanvas = document.getElementById('game-canvas');
-    const gCtx = gameCanvas.getContext('2d');
-
-    function renderGameField() {
-      const W = gameCanvas.width;
-      const H = gameCanvas.height;
-      gCtx.clearRect(0, 0, W, H);
-
-      // 만약 background.png가 로드되지 않은 경우 고밀도 픽셀 운동장 폴백 렌더링
-      if (!state.bgLoaded) {
-        // 하늘
-        gCtx.fillStyle = '#87d4ff';
-        gCtx.fillRect(0, 0, W, 155);
-        // 먼 산 & 잔디
-        gCtx.fillStyle = '#6ab04c';
-        gCtx.fillRect(0, 135, W, 30);
-        // 육상 트랙
-        gCtx.fillStyle = '#d96b52';
-        gCtx.fillRect(0, 165, W, 195);
-        // 트랙 흰선
-        gCtx.fillStyle = '#ffffff';
-        [165, 213, 261, 309, 358].forEach(ly => gCtx.fillRect(0, ly, W, 4));
-        // 하단 잔디 & 거리 표기
-        gCtx.fillStyle = '#589e3c';
-        gCtx.fillRect(0, 362, W, 32);
-        gCtx.fillStyle = '#5c3c24';
-        gCtx.fillRect(0, 394, W, 81);
+      function loadSaveData() {
+        const notice = document.getElementById('storageNotice');
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.bestScore === 'number') {
+              saveData = {
+                bestScore: Math.floor(parsed.bestScore),
+                mute: Boolean(parsed.mute),
+                reduceMotion: Boolean(parsed.reduceMotion)
+              };
+            }
+          }
+          notice.textContent = supabaseClient ? '저장 상태: 정상 (Supabase 온라인 연동)' : '저장 상태: 정상';
+        } catch (_) {}
       }
 
-      // 배경 이미지 위 캐릭터 배치 좌표 (1920x1080 기준 30%~74% 영역에 정밀 매칭)
-      // background.png의 트랙 레인 위치에 맞춰 Y좌표 설정
-      const startX = 240;
-      const finishX = 1620;
-      const trackSpan = finishX - startX;
-
-      const playerX = startX + (Math.min(state.playerDist, 100) / 100) * trackSpan;
-      const rivalX = startX + (Math.min(state.rivalDist, 100) / 100) * trackSpan;
-
-      const rivalY = 235;   // 2번 레인 (안쪽)
-      const playerY = 285;  // 3번 레인 (바깥쪽)
-
-      const runAnimRate = state.status === 'RUNNING' ? state.animTime * (state.isTurbo ? 4.2 : 2.6) : 0;
-
-      // 라이벌 먼저 그리기 (원근감)
-      drawPixelCharacter(gCtx, rivalX, rivalY, false, runAnimRate + 0.3, false, 4.1);
-
-      // 플레이어 그리기
-      drawPixelCharacter(gCtx, playerX, playerY, true, runAnimRate, state.isTurbo, 4.3);
-
-      // 터보 발동 시 캐릭터 상단 배지
-      if (state.isTurbo) {
-        gCtx.save();
-        gCtx.font = '900 22px "Noto Sans KR"';
-        gCtx.textAlign = 'center';
-        gCtx.fillStyle = '#ffec99';
-        gCtx.strokeStyle = '#5c2b00';
-        gCtx.lineWidth = 5;
-        gCtx.strokeText('🔥 TURBO!', playerX, playerY - 155);
-        gCtx.fillText('🔥 TURBO!', playerX, playerY - 155);
-        gCtx.restore();
-      }
-    }
-
-    /* ==========================================================================
-       6. 리듬 게임 영역 캔버스 렌더링 (HIT 판정 원 + 네온 음표 + 판정 이펙트)
-       ========================================================================== */
-    const rhythmCanvas = document.getElementById('rhythm-canvas');
-    const rCtx = rhythmCanvas.getContext('2d');
-    const HIT_TARGET_X = 260;
-    const HIT_TARGET_Y = 82;
-
-    function drawMusicNote(ctx, x, y, colorObj) {
-      ctx.save();
-      ctx.translate(x, y);
-
-      if (!state.reduceMotion) {
-        ctx.shadowColor = colorObj.glow;
-        ctx.shadowBlur = 18;
+      function persistSaveData() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (_) {}
       }
 
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 5;
-      ctx.fillStyle = colorObj.fill;
+      function showRankToast(msg) {
+        const toast = document.getElementById('rankToast');
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 3500);
+      }
 
-      // 음표 모양 (8분음표 / 16분음표 스타일)
-      ctx.beginPath();
-      ctx.ellipse(-10, 14, 11, 8, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(12, 10, 11, 8, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = colorObj.fill;
-      ctx.beginPath();
-      ctx.moveTo(-1, 12);
-      ctx.lineTo(-1, -18);
-      ctx.lineTo(21, -22);
-      ctx.lineTo(21, 8);
-      ctx.stroke();
-
-      ctx.restore();
-    }
-
-    function renderRhythmTrack() {
-      const W = rhythmCanvas.width;
-      const H = rhythmCanvas.height;
-      rCtx.clearRect(0, 0, W, H);
-
-      // 오선지 트랙 라인
-      rCtx.strokeStyle = 'rgba(130, 180, 235, 0.25)';
-      rCtx.lineWidth = 2;
-      [34, 58, 82, 106, 130].forEach(ly => {
-        rCtx.beginPath();
-        rCtx.moveTo(0, ly);
-        rCtx.lineTo(W, ly);
-        rCtx.stroke();
-      });
-
-      // 판정 수직선
-      rCtx.strokeStyle = 'rgba(255, 224, 102, 0.55)';
-      rCtx.lineWidth = 3;
-      rCtx.beginPath();
-      rCtx.moveTo(HIT_TARGET_X, 15);
-      rCtx.lineTo(HIT_TARGET_X, H - 10);
-      rCtx.stroke();
-
-      // 상단 ★ HIT ★ 라벨
-      rCtx.font = '900 18px "Noto Sans KR"';
-      rCtx.textAlign = 'center';
-      rCtx.fillStyle = '#ffd43b';
-      rCtx.fillText('★ HIT ★', HIT_TARGET_X, 22);
-
-      // 판정 원 (타격 시 펄스 확대)
-      const pulse = state.hitPulse * 12;
-      rCtx.save();
-      rCtx.beginPath();
-      rCtx.arc(HIT_TARGET_X, HIT_TARGET_Y, 46 + pulse, 0, Math.PI * 2);
-      rCtx.strokeStyle = 'rgba(255, 212, 59, 0.45)';
-      rCtx.lineWidth = 4;
-      rCtx.stroke();
-
-      rCtx.beginPath();
-      rCtx.arc(HIT_TARGET_X, HIT_TARGET_Y, 34 + pulse * 0.5, 0, Math.PI * 2);
-      rCtx.fillStyle = 'rgba(255, 212, 59, 0.18)';
-      rCtx.fill();
-      rCtx.strokeStyle = '#ffd43b';
-      rCtx.lineWidth = 4;
-      rCtx.stroke();
-
-      // 중앙 황금 별
-      rCtx.font = '38px sans-serif';
-      rCtx.textBaseline = 'middle';
-      rCtx.fillStyle = '#ffd43b';
-      rCtx.fillText('⭐', HIT_TARGET_X, HIT_TARGET_Y + 2);
-      rCtx.restore();
-
-      // 이동 중인 네온 음표들 렌더링
-      state.notes.forEach(note => {
-        drawMusicNote(rCtx, note.x, HIT_TARGET_Y, note.color);
-      });
-
-      // 판정 텍스트 팝업 (GREAT!, GOOD!, MISS)
-      state.judgments.forEach(j => {
-        rCtx.save();
-        rCtx.globalAlpha = j.alpha;
-        rCtx.font = '900 24px "Noto Sans KR"';
-        rCtx.textAlign = 'left';
-        rCtx.strokeStyle = '#0d1b30';
-        rCtx.lineWidth = 5;
-        rCtx.strokeText(j.text, j.x, j.y);
-        rCtx.fillStyle = j.color;
-        rCtx.fillText(j.text, j.x, j.y);
-        rCtx.restore();
-      });
-    }
-
-    /* ==========================================================================
-       7. 게임 로직 업데이트 및 입력 처리
-       ========================================================================== */
-    function addJudgment(text, color) {
-      state.judgments.push({
-        text,
-        color,
-        x: HIT_TARGET_X + 65,
-        y: 65,
-        alpha: 1,
-        timer: 0.65
-      });
-    }
-
-    function handleRhythmHit() {
-      if (state.status !== 'RUNNING') return;
-      sound.init();
-      state.hitPulse = 1.0;
-
-      // 판정 원에 가장 가까운 음표 찾기
-      let targetIdx = -1;
-      let minDiff = Infinity;
-      state.notes.forEach((n, idx) => {
-        const diff = Math.abs(n.x - HIT_TARGET_X);
-        if (diff < minDiff) {
-          minDiff = diff;
-          targetIdx = idx;
+      async function fetchLeaderboard() {
+        const listEl = document.getElementById('rankList');
+        if (!supabaseClient) {
+          listEl.innerHTML = '<li class="rank-item">⚠️ Supabase 키가 연결되지 않았습니다.</li>';
+          return;
         }
-      });
+        listEl.innerHTML = '<li class="rank-item">랭킹 불러오는 중...</li>';
+        const { data, error } = await supabaseClient
+          .from('race_scores')
+          .select('nickname, score, clear_time, max_combo')
+          .order('score', { ascending: false })
+          .order('clear_time', { ascending: true })
+          .limit(5);
 
-      if (targetIdx !== -1 && minDiff <= 115) {
-        state.notes.splice(targetIdx, 1);
-        const isGreat = minDiff <= 52;
-        state.combo += 1;
-        state.isTurbo = state.combo >= 10;
-
-        // 단계 상승 (10콤보마다 박자 단계 상승)
-        state.stage = Math.min(3, Math.floor(state.combo / 10) + 1);
-
-        const basePoint = isGreat ? 40 : 20;
-        const multiplier = state.isTurbo ? 2 : 1;
-        state.score += basePoint * multiplier;
-
-        // 가속 적용
-        const boost = (isGreat ? 3.4 : 2.3) * (state.isTurbo ? 1.45 : 1.0);
-        state.playerSpeed = Math.min(13.5, Math.max(state.playerSpeed, 4.5) + boost);
-
-        sound.playHit(isGreat);
-        addJudgment(isGreat ? 'GREAT!' : 'GOOD!', isGreat ? '#ffd43b' : '#69db7c');
-      } else {
-        // 헛스윙 (MISS)
-        state.combo = 0;
-        state.isTurbo = false;
-        state.stage = 1;
-        state.playerSpeed = Math.max(2.2, state.playerSpeed * 0.65);
-        sound.playMiss();
-        addJudgment('MISS', '#ff6b6b');
-      }
-      updateUI();
-    }
-
-    function updateGame(dt) {
-      state.animTime += dt;
-      if (state.hitPulse > 0) state.hitPulse = Math.max(0, state.hitPulse - dt * 5);
-
-      // 판정 텍스트 애니메이션
-      for (let i = state.judgments.length - 1; i >= 0; i--) {
-        const j = state.judgments[i];
-        j.y -= dt * 28;
-        j.timer -= dt;
-        j.alpha = Math.max(0, j.timer / 0.65);
-        if (j.timer <= 0) state.judgments.splice(i, 1);
-      }
-
-      if (state.status !== 'RUNNING') return;
-
-      // 음표 생성 주기 (박자 단계에 따라 엇박 패턴 추가)
-      state.spawnTimer -= dt;
-      if (state.spawnTimer <= 0) {
-        const color = NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)];
-        state.notes.push({
-          id: state.nextNoteId++,
-          x: 1960,
-          speed: 540 + (state.stage - 1) * 75,
-          color
-        });
-        sound.playBeat();
-
-        if (state.stage === 1) state.spawnTimer = 0.85;
-        else if (state.stage === 2) state.spawnTimer = Math.random() < 0.35 ? 0.42 : 0.78;
-        else state.spawnTimer = Math.random() < 0.45 ? 0.36 : 0.68;
-      }
-
-      // 음표 이동 및 놓침(MISS) 처리
-      for (let i = state.notes.length - 1; i >= 0; i--) {
-        const n = state.notes[i];
-        n.x -= n.speed * dt;
-        if (n.x < HIT_TARGET_X - 120) {
-          state.notes.splice(i, 1);
-          state.combo = 0;
-          state.isTurbo = false;
-          state.stage = 1;
-          addJudgment('MISS', '#ff6b6b');
+        if (error) {
+          listEl.innerHTML = `<li class="rank-item">⚠️ 랭킹 조회 오류: ${error.message}</li>`;
+          return;
         }
-      }
-
-      // 플레이어 및 라이벌 거리 전진
-      state.playerSpeed = Math.max(3.2, state.playerSpeed - dt * 2.1); // 자연 감속
-      state.playerDist += state.playerSpeed * dt;
-
-      // 라이벌 속도 (후반부 긴장감 유지)
-      const targetRivalSpeed = 5.4 + (state.playerDist > 60 ? 0.7 : 0);
-      state.rivalDist += targetRivalSpeed * dt;
-
-      // 결승선(100m) 통과 체크
-      if (state.playerDist >= 100 || state.rivalDist >= 100) {
-        state.playerDist = Math.min(100, state.playerDist);
-        state.rivalDist = Math.min(100, state.rivalDist);
-        finishRace(state.playerDist >= state.rivalDist);
-      }
-
-      updateUI();
-    }
-
-    function finishRace(isWin) {
-      state.status = 'FINISHED';
-      if (isWin) {
-        state.score += 300;
-        sound.playWin();
-      } else {
-        sound.playMiss();
-      }
-
-      if (state.score > state.bestScore) {
-        state.bestScore = state.score;
-        localStorage.setItem('rhythm_race_best', state.bestScore);
-      }
-
-      saveRankRecord(state.score, isWin);
-      updateUI();
-
-      showModal(
-        isWin ? '🏆 100m 결승선 승리!' : '💦 아쉽게 패배했습니다!',
-        `최종 점수: <b>${state.score}점</b> (최고 기록: ${state.bestScore}점)<br>내 거리: ${state.playerDist.toFixed(1)}m / 라이벌: ${state.rivalDist.toFixed(1)}m`
-      );
-    }
-
-    /* ==========================================================================
-       8. UI 동기화 및 랭킹 관리
-       ========================================================================== */
-    function updateUI() {
-      const remain = Math.max(0, Math.ceil(100 - state.playerDist));
-      document.getElementById('ui-remain-dist').textContent = `⏱️ 남은 거리: ${remain}m / 100m`;
-
-      const statusMap = {
-        IDLE: '대기 중',
-        RUNNING: '달리는 중!',
-        PAUSED: '일시정지',
-        FINISHED: '경기 종료'
-      };
-      document.getElementById('ui-state').textContent = statusMap[state.status];
-      document.getElementById('ui-player-dist').textContent = `${state.playerDist.toFixed(1)}m`;
-      document.getElementById('ui-rival-dist').textContent = `${state.rivalDist.toFixed(1)}m`;
-
-      const comboEl = document.getElementById('ui-combo');
-      comboEl.textContent = `🔥 ${state.combo} COMBO`;
-      comboEl.className = state.isTurbo ? 'status-value turbo-active' : 'status-value';
-      document.getElementById('ui-turbo-sub').textContent = state.isTurbo ? '(터보 발동!)' : '(10콤보 터보)';
-
-      const stageNames = ['', '(기본 박자)', '(엇박 2연타)', '(초고속 피버)'];
-      document.getElementById('ui-stage').textContent = `${state.stage}단계`;
-      document.getElementById('ui-stage-sub').textContent = stageNames[state.stage] || '(기본 박자)';
-
-      document.getElementById('ui-score').textContent = `${state.score}점`;
-      document.getElementById('ui-best-score').textContent = `(최고: ${state.bestScore}점)`;
-      document.getElementById('ui-play-record').textContent = `플레이 기록: ${statusMap[state.status]}`;
-    }
-
-    function saveRankRecord(score, isWin) {
-      const records = JSON.parse(localStorage.getItem('rhythm_race_ranks') || '[]');
-      records.push({
-        name: '플레이어 (나)',
-        score,
-        result: isWin ? '승리' : '패배',
-        date: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
-      });
-      records.sort((a, b) => b.score - a.score);
-      localStorage.setItem('rhythm_race_ranks', JSON.stringify(records.slice(0, 5)));
-    }
-
-    function showModal(title, descHtml) {
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-desc').innerHTML = descHtml;
-
-      const records = JSON.parse(localStorage.getItem('rhythm_race_ranks') || '[]');
-      const rankListEl = document.getElementById('modal-rank-list');
-      if (records.length === 0) {
-        rankListEl.innerHTML = '<div style="text-align:center; color:#7a5c3c;">아직 등록된 경기 기록이 없습니다.</div>';
-      } else {
-        rankListEl.innerHTML = records.map((r, i) => `
-          <div class="rank-item">
-            <span>${i + 1}위 · ${r.name} (${r.result})</span>
-            <span>${r.score}점 · ${r.date}</span>
-          </div>
+        if (!data || data.length === 0) {
+          listEl.innerHTML = '<li class="rank-item">아직 등록된 기록이 없습니다. 첫 1등에 도전하세요!</li>';
+          return;
+        }
+        const medals = ['🥇', '🥈', '🥉', '4위', '5위'];
+        listEl.innerHTML = data.map((row, idx) => `
+          <li class="rank-item ${idx === 0 ? 'top1' : ''}">
+            <span>${medals[idx]} ${row.nickname}</span>
+            <span>${row.score}점 (${row.clear_time}초 · ${row.max_combo}콤보)</span>
+          </li>
         `).join('');
       }
-      document.getElementById('modal-overlay').style.display = 'flex';
-    }
 
-    /* ==========================================================================
-       9. 이벤트 리스너 및 메인 루프
-       ========================================================================== */
-    function startGame() {
-      sound.init();
-      if (state.status === 'FINISHED') resetGame();
-      state.status = 'RUNNING';
-      updateUI();
-    }
-
-    function pauseGame() {
-      if (state.status === 'RUNNING') state.status = 'PAUSED';
-      else if (state.status === 'PAUSED') state.status = 'RUNNING';
-      updateUI();
-    }
-
-    function resetGame() {
-      state.status = 'IDLE';
-      state.playerDist = 0;
-      state.rivalDist = 0;
-      state.playerSpeed = 0;
-      state.combo = 0;
-      state.score = 0;
-      state.stage = 1;
-      state.isTurbo = false;
-      state.notes = [];
-      state.judgments = [];
-      state.spawnTimer = 0.2;
-      updateUI();
-    }
-
-    document.getElementById('btn-start').addEventListener('click', startGame);
-    document.getElementById('btn-pause').addEventListener('click', pauseGame);
-    document.getElementById('btn-restart').addEventListener('click', () => {
-      resetGame();
-      startGame();
-    });
-    document.getElementById('btn-hit').addEventListener('click', handleRhythmHit);
-    document.getElementById('btn-rank').addEventListener('click', () => {
-      showModal('🏆 온라인 명예의 전당', '역대 최고 점수 TOP 5 기록입니다.');
-    });
-    document.getElementById('btn-modal-close').addEventListener('click', () => {
-      document.getElementById('modal-overlay').style.display = 'none';
-    });
-
-    document.getElementById('btn-mute').addEventListener('click', (e) => {
-      sound.muted = !sound.muted;
-      e.target.textContent = sound.muted ? '🔇 음소거 해제' : '🔊 음소거';
-    });
-
-    document.getElementById('btn-motion').addEventListener('click', (e) => {
-      state.reduceMotion = !state.reduceMotion;
-      e.target.textContent = state.reduceMotion ? '✨ 효과 켜기' : '✨ 움직임 줄이기';
-    });
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (state.status === 'IDLE') startGame();
-        else handleRhythmHit();
+      async function submitScoreToSupabase(nickname, score, clearTime, maxCombo) {
+        if (!supabaseClient) return;
+        const cleanName = (nickname || '익명 주자').trim().slice(0, 10) || '익명 주자';
+        const { error } = await supabaseClient.from('race_scores').insert([{
+          nickname: cleanName,
+          score: score,
+          clear_time: Number(clearTime.toFixed(1)),
+          max_combo: maxCombo
+        }]);
+        if (error) {
+          showRankToast('기록 등록 오류: ' + error.message);
+          return;
+        }
+        document.getElementById('rankSubmitBox').style.display = 'none';
+        await fetchLeaderboard();
       }
-    });
 
-    let lastTime = performance.now();
-    function mainLoop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
+      let audioCtx = null;
+      function warmUpAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) {}
+      }
 
-      updateGame(dt);
-      renderGameField();
-      renderRhythmTrack();
+      function playSound(type) {
+        if (saveData.mute) return;
+        try {
+          warmUpAudio();
+          if (!audioCtx || audioCtx.state !== 'running') return;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const now = audioCtx.currentTime;
+          if (type === 'hit') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.05);
+          } else if (type === 'turbo') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.setValueAtTime(783.99, now + 0.04);
+            osc.frequency.setValueAtTime(1046.5, now + 0.08);
+          } else if (type === 'phase') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.08);
+          } else if (type === 'miss') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(155, now);
+            osc.frequency.linearRampToValueAtTime(105, now + 0.12);
+          } else if (type === 'win') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.07);
+            osc.frequency.setValueAtTime(783.99, now + 0.14);
+            osc.frequency.setValueAtTime(1046.5, now + 0.21);
+          }
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        } catch (_) {}
+      }
 
-      requestAnimationFrame(mainLoop);
-    }
+      const RHYTHM_PHASES = [
+        { stepLabel: '1단계', subLabel: '(기본 박자)', stageTag: 'STAGE 1', startSec: 0, noteSpeed: 340, intervals: [1.0, 1.0, 1.0, 1.0] },
+        { stepLabel: '2단계', subLabel: '(엇박 2연타)', stageTag: 'STAGE 2', startSec: 10.0, noteSpeed: 390, intervals: [0.5, 1.1, 0.5, 1.1] },
+        { stepLabel: '3단계', subLabel: '(스퍼트 변속)', stageTag: 'STAGE 3', startSec: 20.0, noteSpeed: 445, intervals: [0.4, 0.4, 0.9, 0.6] }
+      ];
 
-    updateUI();
-    requestAnimationFrame(mainLoop);
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function setupHiDPICanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = LOGICAL_W * dpr;
+        canvas.height = LOGICAL_H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+      }
+      setupHiDPICanvas();
+      window.addEventListener('resize', () => { setupHiDPICanvas(); renderCanvas(); });
+
+      // ============================================================
+      // 2. 고밀도 32비트 메이플 SD 픽셀 아트 오프스크린 에셋 생성기
+      //    (또렷한 도트 경계 + 다층 명암 + 큰 눈동자 하이라이트)
+      // ============================================================
+      function createPixelArtBuffer(w, h, drawFn) {
+        const off = document.createElement('canvas');
+        off.width = w;
+        off.height = h;
+        const c = off.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        const px = (x, y, rw, rh, col) => {
+          c.fillStyle = col;
+          c.fillRect(Math.round(x), Math.round(y), Math.round(rw), Math.round(rh));
+        };
+        const dot = (x, y, col) => {
+          c.fillStyle = col;
+          c.fillRect(Math.round(x), Math.round(y), 1, 1);
+        };
+        const ellipsePx = (cx, cy, rx, ry, col) => {
+          c.fillStyle = col;
+          for (let yy = Math.floor(cy - ry); yy <= Math.ceil(cy + ry); yy++) {
+            for (let xx = Math.floor(cx - rx); xx <= Math.ceil(cx + rx); xx++) {
+              const dx = (xx - cx) / rx;
+              const dy = (yy - cy) / ry;
+              if (dx * dx + dy * dy <= 1.0) {
+                c.fillRect(xx, yy, 1, 1);
+              }
+            }
+          }
+        };
+        drawFn(c, px, dot, ellipsePx, w, h);
+        return off;
+      }
+
+      // 2-1. 32비트 고밀도 SD 주자 스프라이트 생성 (64x64 픽셀 격자, 동작별 6프레임 달리기 + 대기/승리/패배)
+      function buildHighDetailRunnerFrame(role, pose, frameIdx) {
+        const isPlayer = role === 'player';
+        const pal = isPlayer
+          ? {
+              outline: '#26140c',
+              hairDark: '#4a2511',
+              hairMid: '#7b4322',
+              hairLight: '#a86438',
+              hairHi: '#cf8b57',
+              tie: '#2563eb',
+              tieHi: '#60a5fa',
+              skin: '#ffe0c4',
+              skinShade: '#ebb894',
+              blush: '#f48c82',
+              eyeDark: '#172554',
+              eyeMid: '#2563eb',
+              eyeHi: '#93c5fd',
+              topMain: '#1d63dc',
+              topDark: '#144299',
+              topLight: '#4f8ef7',
+              stripe: '#ffffff',
+              shoe: '#1d63dc',
+              shoeSole: '#ffffff'
+            }
+          : {
+              outline: '#2b121d',
+              hairDark: '#b8326a',
+              hairMid: '#f26ca7',
+              hairLight: '#ff9ec7',
+              hairHi: '#ffcce2',
+              tie: '#eab308',
+              tieHi: '#fef08a',
+              skin: '#ffe0c4',
+              skinShade: '#ebb894',
+              blush: '#f472b6',
+              eyeDark: '#500724',
+              eyeMid: '#be185d',
+              eyeHi: '#f9a8d4',
+              topMain: '#dc2626',
+              topDark: '#991b1b',
+              topLight: '#f87171',
+              stripe: '#ffffff',
+              shoe: '#ec4899',
+              shoeSole: '#ffffff'
+            };
+
+        return createPixelArtBuffer(64, 64, (c, px, dot, ellipsePx) => {
+          // 달리기 6프레임 주기 계산 (발 높이는 모든 동작에서 동일하게 y=58 기준 유지)
+          const cycle = [
+            { bob: 0, legA: -5, legB: 5, armA: 4, armB: -4, ponyY: 0 },
+            { bob: -1, legA: -3, legB: 3, armA: 2, armB: -2, ponyY: -1 },
+            { bob: -2, legA: 1, legB: -1, armA: -1, armB: 1, ponyY: -2 },
+            { bob: 0, legA: 5, legB: -5, armA: -4, armB: 4, ponyY: 0 },
+            { bob: -1, legA: 3, legB: -3, armA: -2, armB: 2, ponyY: -1 },
+            { bob: -2, legA: -1, legB: 1, armA: 1, armB: -1, ponyY: -2 }
+          ];
+          const st = pose === 'run'
+            ? cycle[frameIdx % 6]
+            : pose === 'win'
+              ? { bob: -2, legA: -1, legB: 1, armA: -7, armB: -7, ponyY: -2 }
+              : pose === 'lose'
+                ? { bob: 1, legA: -1, legB: 1, armA: 2, armB: 2, ponyY: 1 }
+                : { bob: 0, legA: -1, legB: 1, armA: 1, armB: -1, ponyY: 0 };
+
+          const by = st.bob;
+          const headX = 33;
+          const headY = 23 + by;
+
+          // 1) 뒤쪽 팔 (왼팔)
+          const backArmX = 27 + Math.round(st.armB * 0.6);
+          const backArmY = 36 + by;
+          ellipsePx(backArmX, backArmY, 3, 2.5, pal.outline);
+          ellipsePx(backArmX, backArmY, 2, 1.5, pal.skinShade);
+
+          // 2) 뒤쪽 다리 (왼다리)
+          const bFootX = 28 + st.legB;
+          const bFootY = pose === 'run' && st.legB < 0 ? 53 : 56;
+          // 허벅지/종아리
+          px(29 + Math.round(st.legB * 0.4), 46 + by, 5, 7, pal.outline);
+          px(30 + Math.round(st.legB * 0.4), 46 + by, 3, 6, pal.skinShade);
+          // 뒤쪽 운동화
+          ellipsePx(bFootX, bFootY, 4.5, 2.5, pal.outline);
+          ellipsePx(bFootX, bFootY - 0.5, 3.5, 1.8, pal.shoe);
+          px(bFootX - 3, bFootY + 1, 6, 1, pal.shoeSole);
+
+          // 3) 휘날리는 포니테일 / 트윈테일 머리카락 (머리 뒤 레이어)
+          const pyOff = st.ponyY;
+          if (isPlayer) {
+            // 갈색 풍성한 포니테일 (3갈래 꼬리)
+            ellipsePx(17, 17 + by + pyOff, 6.5, 4.5, pal.outline);
+            ellipsePx(14, 21 + by + pyOff, 5.5, 4.5, pal.outline);
+            ellipsePx(12, 26 + by + pyOff, 4.5, 3.5, pal.outline);
+            ellipsePx(17, 17 + by + pyOff, 5.5, 3.5, pal.hairMid);
+            ellipsePx(14, 21 + by + pyOff, 4.5, 3.5, pal.hairMid);
+            ellipsePx(12, 26 + by + pyOff, 3.5, 2.5, pal.hairDark);
+            ellipsePx(17, 16 + by + pyOff, 4, 1.8, pal.hairLight);
+            ellipsePx(14, 20 + by + pyOff, 3, 1.5, pal.hairLight);
+            // 파란 머리끈
+            ellipsePx(22, 15 + by, 2.5, 3, pal.outline);
+            ellipsePx(22, 15 + by, 1.5, 2, pal.tie);
+            dot(22, 14 + by, pal.tieHi);
+          } else {
+            // 라이벌: 분홍 포니테일 + 큰 노란 리본
+            ellipsePx(17, 18 + by + pyOff, 6.5, 4.8, pal.outline);
+            ellipsePx(14, 23 + by + pyOff, 5.2, 4.5, pal.outline);
+            ellipsePx(17, 18 + by + pyOff, 5.5, 3.8, pal.hairMid);
+            ellipsePx(14, 23 + by + pyOff, 4.2, 3.5, pal.hairMid);
+            ellipsePx(17, 16 + by + pyOff, 3.8, 1.8, pal.hairLight);
+            // 노란 큰 리본 나비 매듭
+            ellipsePx(21, 11 + by, 3.5, 2.5, pal.outline);
+            ellipsePx(27, 10 + by, 3.5, 2.5, pal.outline);
+            ellipsePx(21, 11 + by, 2.5, 1.6, pal.tie);
+            ellipsePx(27, 10 + by, 2.5, 1.6, pal.tieHi);
+            px(23, 10 + by, 2, 2, '#dc2626');
+          }
+
+          // 4) 앞쪽 다리 (오른다리)
+          const fFootX = 33 + st.legA;
+          const fFootY = pose === 'run' && st.legA < 0 ? 54 : 56;
+          px(31 + Math.round(st.legA * 0.4), 46 + by, 5, 7, pal.outline);
+          px(32 + Math.round(st.legA * 0.4), 46 + by, 3, 6, pal.skin);
+          ellipsePx(fFootX, fFootY, 4.8, 2.6, pal.outline);
+          ellipsePx(fFootX, fFootY - 0.5, 3.8, 1.8, pal.shoe);
+          px(fFootX - 3, fFootY + 1, 7, 1, pal.shoeSole);
+
+          // 5) 상체 체육복 & 반바지 (주인공: 파란/흰 트랙수트, 라이벌: 빨간 체육복 티셔츠 + 흰 줄무늬 반바지)
+          // 반바지
+          px(27, 42 + by, 12, 6, pal.outline);
+          px(28, 43 + by, 10, 4, pal.topDark);
+          px(28, 43 + by, 10, 2, pal.topMain);
+          // 옆선 흰색 포인트
+          px(31, 43 + by, 1, 4, pal.stripe);
+
+          // 상의
+          px(27, 34 + by, 12, 9, pal.outline);
+          px(28, 35 + by, 10, 7, pal.topMain);
+          px(28, 35 + by, 3, 7, pal.topDark);
+          px(35, 35 + by, 3, 7, pal.topLight);
+          // 가슴 번호표 / 흰색 라인
+          px(31, 37 + by, 6, 3, pal.stripe);
+          if (isPlayer) {
+            // 트랙수트 흰색 지퍼 & 어깨선
+            px(34, 35 + by, 1, 7, pal.stripe);
+          }
+
+          // 6) SD 큰 머리 & 얼굴 (2.5등신 귀여운 비율, 찌그러짐 없는 32비트 표현)
+          // 뒷머리 둥근 외곽
+          ellipsePx(headX - 1, headY - 1, 13.5, 12.2, pal.outline);
+          ellipsePx(headX - 1, headY - 1, 12.2, 11.0, pal.hairMid);
+          // 머리 상단 윤기 하이라이트
+          ellipsePx(headX - 1, headY - 7, 9.5, 3.2, pal.hairLight);
+          px(headX - 6, headY - 8, 9, 1, pal.hairHi);
+
+          // 얼굴 피부 영역 (오른쪽 3/4 측면 바라보는 큰 뺨과 턱선)
+          ellipsePx(headX + 2, headY + 2.5, 9.8, 8.2, pal.skin);
+          // 왼쪽 귀
+          ellipsePx(headX - 8, headY + 3, 2.4, 3.0, pal.outline);
+          ellipsePx(headX - 8, headY + 3, 1.5, 2.0, pal.skinShade);
+
+          // 앞머리 & 옆머리(구레나룻) 결
+          px(headX - 7, headY - 4, 2, 10, pal.hairDark);
+          px(headX - 5, headY - 6, 15, 5, pal.hairMid);
+          // 앞머리 갈래 뾰족한 디테일
+          px(headX - 3, headY - 1, 3, 3, pal.hairMid);
+          px(headX + 1, headY - 1, 4, 4, pal.hairMid);
+          px(headX + 6, headY - 1, 4, 3, pal.hairMid);
+          px(headX + 10, headY - 2, 2, 5, pal.hairDark);
+          // 앞머리 하단 그림자
+          px(headX - 2, headY + 2, 2, 1, pal.hairDark);
+          px(headX + 2, headY + 3, 3, 1, pal.hairDark);
+          px(headX + 7, headY + 2, 3, 1, pal.hairDark);
+
+          // 큰 초롱초롱한 눈동자 (오른쪽 눈 + 왼쪽 눈)
+          const eyeY = headY + 3;
+          // 왼쪽 눈 (더 크게)
+          px(headX + 1, eyeY, 3, 4, pal.eyeDark);
+          px(headX + 1, eyeY + 2, 3, 2, pal.eyeMid);
+          dot(headX + 1, eyeY, '#ffffff');
+          dot(headX + 2, eyeY + 3, pal.eyeHi);
+          // 오른쪽 눈
+          px(headX + 7, eyeY, 3, 4, pal.eyeDark);
+          px(headX + 7, eyeY + 2, 3, 2, pal.eyeMid);
+          dot(headX + 7, eyeY, '#ffffff');
+          dot(headX + 8, eyeY + 3, pal.eyeHi);
+
+          // 눈썹
+          px(headX + 1, eyeY - 2, 3, 1, pal.hairDark);
+          px(headX + 7, eyeY - 2, 3, 1, pal.hairDark);
+
+          // 볼터치 & 입
+          px(headX - 1, eyeY + 4, 2, 1, pal.blush);
+          px(headX + 9, eyeY + 4, 2, 1, pal.blush);
+          if (pose === 'lose') {
+            px(headX + 4, eyeY + 5, 3, 1, '#9f1239');
+          } else {
+            // 활짝 웃는 입
+            px(headX + 4, eyeY + 5, 3, 2, '#be123c');
+            dot(headX + 5, eyeY + 5, '#fda4af');
+          }
+
+          // 7) 앞쪽 팔 (오른팔 — 힘차게 흔드는 팔)
+          const fArmX = 33 + Math.round(st.armA * 0.65);
+          const fArmY = pose === 'win' ? 28 + by : 37 + by;
+          px(30, 35 + by, 4, 4, pal.outline);
+          px(31, 36 + by, 2, 3, pal.topMain);
+          ellipsePx(fArmX + 2, fArmY + 1, 3.2, 2.4, pal.outline);
+          ellipsePx(fArmX + 2, fArmY + 1, 2.2, 1.5, pal.skin);
+        });
+      }
+
+      const RUNNER_SPRITES = {
+        player: {
+          idle: buildHighDetailRunnerFrame('player', 'idle', 0),
+          run: [0, 1, 2, 3, 4, 5].map((i) => buildHighDetailRunnerFrame('player', 'run', i)),
+          win: buildHighDetailRunnerFrame('player', 'win', 0),
+          lose: buildHighDetailRunnerFrame('player', 'lose', 0)
+        },
+        rival: {
+          idle: buildHighDetailRunnerFrame('rival', 'idle', 0),
+          run: [0, 1, 2, 3, 4, 5].map((i) => buildHighDetailRunnerFrame('rival', 'run', i)),
+          win: buildHighDetailRunnerFrame('rival', 'win', 0),
+          lose: buildHighDetailRunnerFrame('rival', 'lose', 0)
+        }
+      };
+
+      // 2-2. 32비트 고밀도 나무 스프라이트 (3종 형태 변화)
+      function buildTreeSprite(variant) {
+        return createPixelArtBuffer(64, 76, (c, px, dot, ellipsePx) => {
+          const O = '#1d3b1b', D1 = '#2f6b25', D2 = '#448f31', M1 = '#62b83e', L1 = '#8ed957', HI = '#b8f078';
+          const TO = '#2d180e', TD = '#59331d', TM = '#855130', TL = '#a86b43';
+
+          // 줄기 & 뿌리
+          px(27, 42, 10, 30, TO);
+          px(23, 68, 18, 5, TO);
+          px(29, 42, 6, 28, TM);
+          px(29, 42, 2, 28, TL);
+          px(33, 42, 2, 28, TD);
+          px(25, 69, 14, 3, TM);
+
+          // 나뭇잎 덩어리 (변형별 풍성한 픽셀 클러스터)
+          const blobs = variant === 0
+            ? [[32, 25, 24, 20], [18, 30, 14, 13], [46, 30, 14, 13], [24, 15, 15, 12], [40, 16, 14, 12]]
+            : variant === 1
+              ? [[32, 28, 22, 22], [20, 22, 14, 14], [44, 22, 14, 14], [32, 12, 15, 11]]
+              : [[32, 26, 25, 18], [16, 28, 13, 12], [48, 28, 13, 12], [32, 14, 18, 12]];
+
+          for (const [bx, by, rx, ry] of blobs) ellipsePx(bx, by, rx, ry, O);
+          for (const [bx, by, rx, ry] of blobs) ellipsePx(bx, by, rx - 1.5, ry - 1.5, D1);
+          for (const [bx, by, rx, ry] of blobs) ellipsePx(bx, by - 1.5, rx - 2.5, ry - 2.5, D2);
+          for (const [bx, by, rx, ry] of blobs) ellipsePx(bx, by - 3, rx - 4, ry - 4, M1);
+          for (const [bx, by, rx, ry] of blobs) ellipsePx(bx - 1, by - 5, rx - 7, ry - 6, L1);
+          ellipsePx(28, 11, 8, 3, HI);
+          ellipsePx(20, 21, 6, 2.5, HI);
+        });
+      }
+
+      const TREE_SPRITES = [buildTreeSprite(0), buildTreeSprite(1), buildTreeSprite(2)];
+
+      // 2-3. 32비트 귀여운 2.5등신 응원단 & 치어리더 스프라이트 (깨진 빨간 팻말 완전 제거, 선명한 "파이팅!"만 표시)
+      function buildCheerStudentSprite(cfg) {
+        return createPixelArtBuffer(40, 44, (c, px, dot, ellipsePx) => {
+          const O = '#24130c', S = '#ffe0c4', SS = '#ebb894', R = '#f472b6';
+          // 다리
+          px(15, 33, 4, 8, O);
+          px(21, 33, 4, 8, O);
+          px(16, 33, 2, 6, S);
+          px(22, 33, 2, 6, S);
+          px(15, 39, 4, 2, '#ffffff');
+          px(21, 39, 4, 2, '#ffffff');
+
+          // 하의 (치마 또는 반바지)
+          px(13, 28, 14, 6, O);
+          px(14, 29, 12, 4, cfg.bottom);
+
+          // 상의
+          px(13, 21, 14, 8, O);
+          px(14, 22, 12, 6, cfg.top);
+          if (cfg.stripe) px(17, 23, 6, 2, '#ffffff');
+
+          // 만세하는 팔
+          px(9, 16, 4, 7, O);
+          px(10, 17, 2, 5, S);
+          px(27, 16, 4, 7, O);
+          px(28, 17, 2, 5, S);
+
+          // 큰 머리
+          ellipsePx(20, 13, 10.5, 9.5, O);
+          ellipsePx(20, 13, 9.2, 8.2, cfg.hair);
+          ellipsePx(20, 15, 7.5, 6.2, S);
+          px(13, 8, 14, 4, cfg.hair);
+          px(15, 11, 3, 2, cfg.hair);
+          px(22, 11, 3, 2, cfg.hair);
+
+          if (cfg.cap) {
+            ellipsePx(20, 7, 9, 4, O);
+            ellipsePx(20, 7, 7.8, 3, cfg.cap);
+            px(16, 9, 11, 2, cfg.cap);
+          }
+          if (cfg.pigtails) {
+            ellipsePx(9, 12, 3.5, 4, O);
+            ellipsePx(9, 12, 2.5, 3, cfg.hair);
+            ellipsePx(31, 12, 3.5, 4, O);
+            ellipsePx(31, 12, 2.5, 3, cfg.hair);
+          }
+
+          // 웃는 눈 & 볼터치
+          px(16, 14, 2, 2, '#1e1b4b');
+          px(22, 14, 2, 2, '#1e1b4b');
+          px(14, 16, 2, 1, R);
+          px(24, 16, 2, 1, R);
+          px(19, 17, 2, 2, '#e11d48');
+
+          // 치어리더 폼폼
+          if (cfg.pom) {
+            ellipsePx(9, 16, 5.5, 5.5, O);
+            ellipsePx(9, 16, 4.3, 4.3, cfg.pom);
+            ellipsePx(8, 15, 2, 2, '#ffffff');
+            ellipsePx(31, 16, 5.5, 5.5, O);
+            ellipsePx(31, 16, 4.3, 4.3, cfg.pom);
+            ellipsePx(30, 15, 2, 2, '#ffffff');
+          }
+        });
+      }
+
+      const CROWD_LIST = [
+        // 왼쪽 트랙 응원단
+        { x: 96, sign: null, sprite: buildCheerStudentSprite({ hair: '#4a2511', cap: '#2563eb', top: '#3b82f6', bottom: '#1e293b' }) },
+        { x: 146, sign: null, sprite: buildCheerStudentSprite({ hair: '#1e1b4b', top: '#c084fc', bottom: '#1e3a8a' }) },
+        { x: 208, sign: null, sprite: buildCheerStudentSprite({ hair: '#78350f', pigtails: true, top: '#ffffff', stripe: true, bottom: '#dc2626', pom: '#facc15' }) },
+        { x: 266, sign: '파이팅!', sprite: buildCheerStudentSprite({ hair: '#5c3a21', top: '#ef4444', stripe: true, bottom: '#1e293b' }) },
+        // 중앙 & 오른쪽 응원단 (깨진 빨간 팻말 제거 완료)
+        { x: 562, sign: null, sprite: buildCheerStudentSprite({ hair: '#5c3a21', top: '#3b82f6', bottom: '#1e293b' }) },
+        { x: 618, sign: null, sprite: buildCheerStudentSprite({ hair: '#78350f', top: '#ffffff', bottom: '#1e3a8a' }) },
+        { x: 676, sign: '파이팅!', sprite: buildCheerStudentSprite({ hair: '#4a2511', top: '#ef4444', stripe: true, bottom: '#dc2626' }) },
+        { x: 734, sign: null, sprite: buildCheerStudentSprite({ hair: '#1e293b', top: '#ffffff', bottom: '#1e293b' }) },
+        { x: 790, sign: null, sprite: buildCheerStudentSprite({ hair: '#eab308', pigtails: true, top: '#ffffff', stripe: true, bottom: '#2563eb', pom: '#f472b6' }) },
+        { x: 1170, sign: null, sprite: buildCheerStudentSprite({ hair: '#5c3a21', top: '#f59e0b', bottom: '#4a2511' }) }
+      ];
+
+      // ============================================================
+      // 3. 배경 · 학교 · 결승선 · 리듬 트랙 렌더링
+      // ============================================================
+      function drawPixelCloud(x, y, scale) {
+        const p = Math.round(4 * scale);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(x, y + p * 2, p * 16, p * 3);
+        ctx.fillRect(x + p * 2, y + p, p * 12, p * 4);
+        ctx.fillRect(x + p * 5, y, p * 6, p * 2);
+        ctx.fillStyle = '#dbeafe';
+        ctx.fillRect(x + p, y + p * 4, p * 14, p);
+      }
+
+      function drawSchoolAndStageBoard(stageTag, scrollOffset) {
+        const sx = Math.round(768 - scrollOffset * 0.35);
+        const sy = 50;
+
+        // 학교 정문 흙길
+        ctx.fillStyle = '#e7d2a8';
+        ctx.beginPath();
+        ctx.moveTo(sx + 88, sy + 134);
+        ctx.lineTo(sx + 122, sy + 134);
+        ctx.lineTo(sx + 138, 196);
+        ctx.lineTo(sx + 72, 196);
+        ctx.closePath();
+        ctx.fill();
+
+        // 갈색 벽돌 본관
+        ctx.fillStyle = '#a46447';
+        ctx.strokeStyle = '#3b1f0e';
+        ctx.lineWidth = 2;
+        ctx.fillRect(sx, sy + 40, 210, 94);
+        ctx.strokeRect(sx, sy + 40, 210, 94);
+
+        // 벽돌 가로 줄무늬 질감
+        ctx.fillStyle = 'rgba(59, 31, 14, 0.14)';
+        for (let by = sy + 48; by < sy + 130; by += 8) {
+          ctx.fillRect(sx + 2, by, 206, 1.5);
+        }
+
+        // 슬레이트 지붕
+        ctx.fillStyle = '#52657a';
+        ctx.fillRect(sx - 8, sy + 33, 226, 9);
+        ctx.strokeRect(sx - 8, sy + 33, 226, 9);
+
+        // 중앙 시계탑 박공
+        ctx.fillStyle = '#a46447';
+        ctx.beginPath();
+        ctx.moveTo(sx + 68, sy + 40);
+        ctx.lineTo(sx + 105, sy + 10);
+        ctx.lineTo(sx + 142, sy + 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 빨간 깃발
+        ctx.fillStyle = '#3b1f0e';
+        ctx.fillRect(sx + 104, sy - 8, 2.5, 18);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(sx + 106.5, sy - 7, 15, 9);
+        ctx.strokeRect(sx + 106.5, sy - 7, 15, 9);
+
+        // 시계
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(sx + 105, sy + 29, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(sx + 105, sy + 29);
+        ctx.lineTo(sx + 105, sy + 22);
+        ctx.moveTo(sx + 105, sy + 29);
+        ctx.lineTo(sx + 111, sy + 29);
+        ctx.stroke();
+
+        // 격자 창문
+        const drawWindow = (wx, wy, ww, wh) => {
+          ctx.fillStyle = '#bae6fd';
+          ctx.fillRect(wx, wy, ww, wh);
+          ctx.strokeStyle = '#3b1f0e';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(wx, wy, ww, wh);
+          ctx.beginPath();
+          ctx.moveTo(wx + ww / 2, wy);
+          ctx.lineTo(wx + ww / 2, wy + wh);
+          ctx.moveTo(wx, wy + wh / 2);
+          ctx.lineTo(wx + ww, wy + wh / 2);
+          ctx.stroke();
+        };
+
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            drawWindow(sx + 14 + c * 31, sy + 52 + r * 32, 22, 22);
+            drawWindow(sx + 144 + c * 31, sy + 52 + r * 32, 22, 22);
+          }
+        }
+
+        drawWindow(sx + 86, sy + 56, 38, 22);
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillRect(sx + 89, sy + 96, 32, 38);
+        ctx.strokeRect(sx + 89, sy + 96, 32, 38);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(sx + 82, sy + 130, 46, 5);
+        ctx.strokeRect(sx + 82, sy + 130, 46, 5);
+
+        // 목표 디자인 위치: 학교 우측 앞 나무 표지판 (100M RACE STAGE)
+        const bx = sx + 148;
+        const by = 148;
+        ctx.fillStyle = '#6b4226';
+        ctx.fillRect(bx + 14, by + 32, 6, 18);
+        ctx.fillRect(bx + 78, by + 32, 6, 18);
+
+        ctx.fillStyle = '#f8ecd4';
+        ctx.strokeStyle = '#4a2810';
+        ctx.lineWidth = 2;
+        ctx.fillRect(bx, by, 98, 34);
+        ctx.strokeRect(bx, by, 98, 34);
+
+        ctx.fillStyle = '#3b1f0e';
+        ctx.font = '900 11.5px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('100M RACE', bx + 49, by + 15);
+        ctx.fillStyle = '#b45309';
+        ctx.fillText(stageTag, bx + 49, by + 28);
+      }
+
+      function drawFinishGate(tapeBroken) {
+        const backX = 1044;
+        const frontX = 1138;
+        const topY = 108;
+        const botY = 290;
+
+        // 결승선 트랙 바닥 흰 줄 (숫자 없음)
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(backX, 198);
+        ctx.lineTo(frontX, 290);
+        ctx.stroke();
+        ctx.restore();
+
+        const drawPole = (px, pyTop, pyBot) => {
+          const pw = 9;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px - pw / 2, pyTop, pw, pyBot - pyTop);
+          ctx.fillStyle = '#dc2626';
+          for (let y = pyTop; y < pyBot; y += 14) {
+            ctx.fillRect(px - pw / 2, y, pw, Math.min(7, pyBot - y));
+          }
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px - pw / 2, pyTop, pw, pyBot - pyTop);
+
+          // 꼭대기 체커 깃발
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(px - 1, pyTop - 24, 2.5, 24);
+          const fx = px + 1.5;
+          const fy = pyTop - 24;
+          for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 4; c++) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? '#1e293b' : '#ffffff';
+              ctx.fillRect(fx + c * 5.5, fy + r * 4.5, 5.5, 4.5);
+            }
+          }
+          ctx.strokeRect(fx, fy, 22, 13.5);
+        };
+
+        drawPole(backX, topY - 12, 200);
+
+        // ★FINISH★ 현수막
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(backX, topY - 8);
+        ctx.lineTo(frontX, topY + 16);
+        ctx.lineTo(frontX, topY + 46);
+        ctx.lineTo(backX, topY + 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 양끝 체커 패턴
+        for (let r = 0; r < 4; r++) {
+          ctx.fillStyle = r % 2 === 0 ? '#1e293b' : '#ffffff';
+          ctx.fillRect(backX + 2, topY - 6 + r * 7, 9, 7);
+          ctx.fillStyle = r % 2 === 1 ? '#1e293b' : '#ffffff';
+          ctx.fillRect(frontX - 11, topY + 17 + r * 7, 9, 7);
+        }
+
+        ctx.translate((backX + frontX) / 2, (topY + 7 + topY + 31) / 2);
+        ctx.rotate(Math.atan2(24, frontX - backX));
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '900 18px "Jua", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★FINISH★', 0, 1);
+        ctx.restore();
+
+        // 빨간 결승 테이프
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        if (!tapeBroken) {
+          ctx.moveTo(backX, 162);
+          ctx.lineTo(frontX, 236);
+        } else {
+          ctx.moveTo(backX, 162);
+          ctx.quadraticCurveTo(backX + 20, 188, backX + 12, 206);
+          ctx.moveTo(frontX, 236);
+          ctx.quadraticCurveTo(frontX - 18, 260, frontX - 10, 280);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        drawPole(frontX, topY + 12, botY);
+      }
+
+      // 10콤보 이상 황금빛·주황빛 픽셀 불꽃 오라 + 잔상 + 불똥
+      function drawTurboFlameAura(cx, cy, nowSec) {
+        if (saveData.reduceMotion) return;
+        ctx.save();
+        const pulse = Math.sin(nowSec * 26) * 4;
+        const grad = ctx.createRadialGradient(cx, cy - 6, 8, cx, cy - 6, 56 + pulse);
+        grad.addColorStop(0, 'rgba(255, 255, 224, 0.95)');
+        grad.addColorStop(0.42, 'rgba(251, 146, 60, 0.72)');
+        grad.addColorStop(0.78, 'rgba(234, 88, 12, 0.32)');
+        grad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 8, 56 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 32비트 픽셀 불꽃 혀와 날리는 불똥
+        for (let i = 0; i < 11; i++) {
+          const angle = -Math.PI * 0.95 + (i / 10) * Math.PI * 0.9 + Math.sin(nowSec * 15 + i) * 0.14;
+          const dist = 34 + ((i * 9 + Math.floor(nowSec * 34)) % 18);
+          const fx = Math.round(cx + Math.cos(angle) * dist);
+          const fy = Math.round(cy - 8 + Math.sin(angle) * dist);
+          ctx.fillStyle = i % 3 === 0 ? '#fef08a' : i % 3 === 1 ? '#fb923c' : '#ef4444';
+          ctx.fillRect(fx - 3, fy - 3, 6, 6);
+        }
+        // 뒤로 날리는 황금 불똥 입자
+        for (let e = 0; e < 6; e++) {
+          const ex = Math.round(cx - 32 - ((e * 13 + Math.floor(nowSec * 55)) % 36));
+          const ey = Math.round(cy - 24 + e * 9 + Math.sin(nowSec * 12 + e) * 4);
+          ctx.fillStyle = e % 2 === 0 ? '#fde047' : '#fb923c';
+          ctx.fillRect(ex, ey, 5, 3);
+        }
+        ctx.restore();
+      }
+
+      // 입체 네온 음표 렌더링 (노랑, 분홍, 하늘, 주황, 보라 + 높낮이 차별화)
+      function drawGlowingNote(x, baseY, offsetY, color, isDouble) {
+        const y = baseY + offsetY;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.2;
+
+        if (!isDouble) {
+          ctx.beginPath();
+          ctx.ellipse(-3, 8, 8, 5.5, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillRect(3, -15, 4.5, 23);
+          ctx.beginPath();
+          ctx.moveTo(3, -15);
+          ctx.quadraticCurveTo(16, -10, 12, -1);
+          ctx.lineTo(7, -3);
+          ctx.quadraticCurveTo(10, -9, 3, -10);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.ellipse(-9, 9, 7.5, 5, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(7, 7, 7.5, 5, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillRect(-3.5, -13, 4, 22);
+          ctx.fillRect(12.5, -15, 4, 22);
+          ctx.beginPath();
+          ctx.moveTo(-3.5, -13);
+          ctx.lineTo(16.5, -16.5);
+          ctx.lineTo(16.5, -11);
+          ctx.lineTo(-3.5, -7.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 4. 게임 상태 관리 및 메인 루프 (기존 게임 규칙·점수·콤보 유지)
+      // ============================================================
+      const gameState = {
+        status: 'idle',
+        elapsedSec: 0,
+        playerDist: 0,
+        cpuDist: 0,
+        combo: 0,
+        maxCombo: 0,
+        score: 0,
+        currentPhaseIndex: 0,
+        notes: [],
+        nextSpawnSec: 0.35,
+        patternStep: 0,
+        hitEffects: [],
+        lastJudgement: null,
+        winner: null,
+        lastTimestamp: 0,
+        hitAnimTimer: 0
+      };
+
+      const ui = {
+        remainDist: document.getElementById('uiRemainDist'),
+        state: document.getElementById('uiState'),
+        playerDist: document.getElementById('uiPlayerDist'),
+        cpuDist: document.getElementById('uiCpuDist'),
+        combo: document.getElementById('uiCombo'),
+        comboSub: document.getElementById('uiComboSub'),
+        phase: document.getElementById('uiPhase'),
+        phaseSub: document.getElementById('uiPhaseSub'),
+        score: document.getElementById('uiScore'),
+        bestScore: document.getElementById('uiBestScore'),
+        playLog: document.getElementById('playLogText'),
+        btnStart: document.getElementById('btnStart'),
+        btnPause: document.getElementById('btnPause'),
+        btnRestart: document.getElementById('btnRestart'),
+        btnHit: document.getElementById('btnHit'),
+        optMute: document.getElementById('optMute'),
+        optReduce: document.getElementById('optReduceMotion'),
+        lblMute: document.getElementById('lblMute'),
+        lblReduce: document.getElementById('lblReduceMotion')
+      };
+
+      function updateUI() {
+        const remain = Math.max(0, CONFIG.goalDistance - gameState.playerDist);
+        ui.remainDist.textContent = `⏱️ 남은 거리: ${remain.toFixed(0)}m / ${CONFIG.goalDistance}m`;
+
+        const stateMap = {
+          idle: '대기 중',
+          running: '달리는 중!',
+          paused: '일시정지',
+          finished: gameState.winner === 'player' ? '🏆 승리!' : '😢 패배'
+        };
+        ui.state.textContent = stateMap[gameState.status] || '대기 중';
+        ui.state.classList.toggle('running', gameState.status === 'running');
+
+        ui.playerDist.textContent = `${gameState.playerDist.toFixed(1)}m`;
+        ui.cpuDist.textContent = `${gameState.cpuDist.toFixed(1)}m`;
+
+        const isTurbo = gameState.combo >= CONFIG.turboComboThreshold;
+        ui.combo.textContent = isTurbo ? `🔥 ${gameState.combo} COMBO` : `${gameState.combo} COMBO`;
+        ui.combo.classList.toggle('turbo', isTurbo);
+        ui.comboSub.textContent = isTurbo ? '(터보 발동!)' : '(10콤보 터보)';
+        ui.comboSub.classList.toggle('turbo-sub', isTurbo);
+
+        const phase = RHYTHM_PHASES[gameState.currentPhaseIndex] || RHYTHM_PHASES[0];
+        ui.phase.textContent = phase.stepLabel;
+        ui.phaseSub.textContent = phase.subLabel;
+
+        ui.score.textContent = `${gameState.score}점`;
+        ui.bestScore.textContent = `(최고: ${saveData.bestScore}점)`;
+        ui.playLog.textContent = `플레이 기록: ${stateMap[gameState.status]}`;
+
+        ui.btnStart.disabled = gameState.status === 'running';
+        ui.btnPause.disabled = gameState.status !== 'running';
+        ui.btnHit.disabled = gameState.status !== 'running';
+      }
+
+      function resetRoundState(autoStart) {
+        gameState.status = autoStart ? 'running' : 'idle';
+        gameState.elapsedSec = 0;
+        gameState.playerDist = 0;
+        gameState.cpuDist = 0;
+        gameState.combo = 0;
+        gameState.maxCombo = 0;
+        gameState.score = 0;
+        gameState.currentPhaseIndex = 0;
+        gameState.notes = [];
+        gameState.nextSpawnSec = 0.35;
+        gameState.patternStep = 0;
+        gameState.hitEffects = [];
+        gameState.lastJudgement = null;
+        gameState.winner = null;
+        gameState.lastTimestamp = performance.now();
+        updateUI();
+        renderCanvas();
+      }
+
+      const NOTE_STYLES = [
+        { color: '#facc15', isDouble: false, offsetY: 4 },
+        { color: '#f472b6', isDouble: true, offsetY: -5 },
+        { color: '#38bdf8', isDouble: true, offsetY: 6 },
+        { color: '#fb923c', isDouble: false, offsetY: -6 },
+        { color: '#a78bfa', isDouble: true, offsetY: 4 }
+      ];
+
+      function spawnNote() {
+        const phase = RHYTHM_PHASES[gameState.currentPhaseIndex];
+        const style = NOTE_STYLES[gameState.patternStep % NOTE_STYLES.length];
+        gameState.notes.push({
+          x: LOGICAL_W - 64,
+          speed: phase.noteSpeed,
+          color: style.color,
+          isDouble: style.isDouble,
+          offsetY: style.offsetY,
+          judged: false
+        });
+        const interval = phase.intervals[gameState.patternStep % phase.intervals.length];
+        gameState.nextSpawnSec = gameState.elapsedSec + interval;
+        gameState.patternStep++;
+      }
+
+      function handleBeatInput() {
+        if (gameState.status !== 'running') return;
+        warmUpAudio();
+        gameState.hitAnimTimer = 0.14;
+
+        let targetNote = null;
+        let minDist = Infinity;
+        for (const n of gameState.notes) {
+          if (n.judged) continue;
+          const d = Math.abs(n.x - CONFIG.targetX);
+          if (d < minDist) {
+            minDist = d;
+            targetNote = n;
+          }
+        }
+
+        if (targetNote && minDist <= CONFIG.hitWindowPx) {
+          targetNote.judged = true;
+          const isPerfect = minDist <= 20;
+          gameState.combo++;
+          if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+
+          const isTurbo = gameState.combo >= CONFIG.turboComboThreshold;
+          const pts = (isPerfect ? 40 : 25) + (isTurbo ? 15 : 0);
+          gameState.score += pts;
+          if (gameState.score > saveData.bestScore) {
+            saveData.bestScore = gameState.score;
+            persistSaveData();
+          }
+
+          const boost = (isPerfect ? 3.2 : 2.3) + (isTurbo ? 1.5 : 0);
+          gameState.playerDist = Math.min(CONFIG.goalDistance, gameState.playerDist + boost);
+
+          gameState.lastJudgement = {
+            text: isPerfect ? 'PERFECT!' : 'GREAT!',
+            combo: gameState.combo,
+            isTurbo,
+            timer: 0.8
+          };
+          gameState.hitEffects.push({ x: CONFIG.targetX, y: CONFIG.targetY, timer: 0.36, color: targetNote.color });
+          playSound(isTurbo && gameState.combo === CONFIG.turboComboThreshold ? 'turbo' : 'hit');
+        } else {
+          gameState.combo = 0;
+          gameState.lastJudgement = {
+            text: 'MISS!',
+            combo: 0,
+            isTurbo: false,
+            timer: 0.6
+          };
+          playSound('miss');
+        }
+        updateUI();
+      }
+
+      // ============================================================
+      // 5. 전체 장면 렌더링 (패럴랙스 깊이감 + 목표 디자인 1:1 매칭)
+      // ============================================================
+      function renderCanvas() {
+        const nowSec = performance.now() / 1000;
+        const parallax = saveData.reduceMotion ? 0 : gameState.playerDist * 0.65;
+        ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+        // 1) 원경: 파스텔 하늘
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, 196);
+        skyGrad.addColorStop(0, '#9ad9fc');
+        skyGrad.addColorStop(1, '#dff3ff');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, LOGICAL_W, 196);
+
+        // 원경 구름 (느린 패럴랙스)
+        drawPixelCloud(Math.round(110 - parallax * 0.12), 18, 1.15);
+        drawPixelCloud(Math.round(520 - parallax * 0.12), 14, 1.3);
+        drawPixelCloud(Math.round(1080 - parallax * 0.12), 20, 1.1);
+
+        // 2겹 원경 산맥과 언덕
+        ctx.fillStyle = '#9fd3b0';
+        ctx.beginPath();
+        ctx.moveTo(0, 185);
+        ctx.quadraticCurveTo(210 - parallax * 0.15, 72, 460 - parallax * 0.15, 165);
+        ctx.quadraticCurveTo(680 - parallax * 0.15, 86, 940 - parallax * 0.15, 165);
+        ctx.quadraticCurveTo(1120 - parallax * 0.15, 92, 1280, 160);
+        ctx.lineTo(1280, 196);
+        ctx.lineTo(0, 196);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#7ec28b';
+        ctx.beginPath();
+        ctx.moveTo(0, 192);
+        ctx.quadraticCurveTo(160 - parallax * 0.22, 108, 380 - parallax * 0.22, 178);
+        ctx.quadraticCurveTo(610 - parallax * 0.22, 102, 850 - parallax * 0.22, 176);
+        ctx.quadraticCurveTo(1060 - parallax * 0.22, 114, 1280, 178);
+        ctx.lineTo(1280, 196);
+        ctx.lineTo(0, 196);
+        ctx.closePath();
+        ctx.fill();
+
+        // 하늘의 작은 새 (파랑, 노랑)
+        const birdY = !saveData.reduceMotion ? Math.sin(nowSec * 5) * 3 : 0;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(548, Math.round(54 + birdY), 15, 10);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(563, Math.round(57 + birdY), 4, 3);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(748, Math.round(36 - birdY), 15, 10);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(763, Math.round(39 - birdY), 4, 3);
+
+        // 2) 중경: 학교 건물 & 100M RACE 표지판
+        const stageTag = RHYTHM_PHASES[gameState.currentPhaseIndex].stageTag;
+        drawSchoolAndStageBoard(stageTag, parallax);
+
+        // 잔디밭 & 하얀 울타리
+        ctx.fillStyle = '#6ec443';
+        ctx.fillRect(0, 166, LOGICAL_W, 32);
+        ctx.fillStyle = '#4ea62c';
+        ctx.fillRect(0, 194, LOGICAL_W, 4);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        for (let fx = 8; fx < 130; fx += 16) {
+          ctx.fillRect(fx, 152, 8, 24);
+          ctx.strokeRect(fx, 152, 8, 24);
+        }
+        ctx.fillRect(6, 158, 126, 4);
+        for (let fx = 1135; fx < 1272; fx += 16) {
+          ctx.fillRect(fx, 152, 8, 24);
+          ctx.strokeRect(fx, 152, 8, 24);
+        }
+        ctx.fillRect(1132, 158, 142, 4);
+
+        // 다양한 모양의 32비트 픽셀 나무들
+        const treeSpecs = [
+          { x: 18, v: 0 }, { x: 145, v: 1 }, { x: 358, v: 2 },
+          { x: 472, v: 1 }, { x: 642, v: 0 }, { x: 985, v: 2 }, { x: 1205, v: 0 }
+        ];
+        for (const t of treeSpecs) {
+          const tx = Math.round(t.x - parallax * 0.35);
+          ctx.drawImage(TREE_SPRITES[t.v], tx, 78, 96, 114);
+        }
+
+        // 관중 & 치어리더 & "파이팅!" 팻말 (깨진 빨간 팻말 제거 완료)
+        for (let i = 0; i < CROWD_LIST.length; i++) {
+          const kid = CROWD_LIST[i];
+          const bounce = !saveData.reduceMotion
+            ? Math.abs(Math.sin(nowSec * (gameState.status === 'running' ? 8 : 4.2) + i * 1.15)) * -5
+            : 0;
+          const kx = Math.round(kid.x - parallax * 0.35);
+          const ky = Math.round(126 + bounce);
+          ctx.drawImage(kid.sprite, kx, ky, 64, 70);
+
+          if (kid.sign) {
+            ctx.save();
+            ctx.fillStyle = '#4e2710';
+            ctx.fillRect(kx + 12, ky - 16, 3, 24);
+            ctx.fillRect(kx + 49, ky - 16, 3, 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#141013';
+            ctx.lineWidth = 2;
+            ctx.fillRect(kx + 3, ky - 28, 58, 20);
+            ctx.strokeRect(kx + 3, ky - 28, 58, 20);
+            ctx.fillStyle = '#141013';
+            ctx.font = '900 12px "Noto Sans KR", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(kid.sign, kx + 32, ky - 13.5);
+            ctx.restore();
+          }
+        }
+
+        // 3) 근경: 원근감 있는 붉은 3레인 트랙
+        const trackTop = 198;
+        const trackBot = 290;
+        ctx.fillStyle = '#d46a4e';
+        ctx.fillRect(0, trackTop, LOGICAL_W, trackBot - trackTop);
+
+        // 레인 구분 흰 선
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.lineWidth = 2.8;
+        for (const ly of [198, 228, 259, 290]) {
+          ctx.beginPath();
+          ctx.moveTo(0, ly);
+          ctx.lineTo(LOGICAL_W, ly);
+          ctx.stroke();
+        }
+
+        // 세로 구간 선
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 2;
+        for (let gx = 360; gx <= 980; gx += 155) {
+          ctx.beginPath();
+          ctx.moveTo(gx - 26, trackTop);
+          ctx.lineTo(gx + 18, trackBot);
+          ctx.stroke();
+        }
+
+        // 출발 사선 & 왼쪽 레인 번호 (1, 2, 3)
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(106, trackTop);
+        ctx.lineTo(186, trackBot);
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 18px "Jua", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('1', 102, 220);
+        ctx.fillText('2', 128, 251);
+        ctx.fillText('3', 154, 282);
+
+        // 하단 잔디 & 거리 표지 (70m, 80m, 90m)
+        ctx.fillStyle = '#68bd3f';
+        ctx.fillRect(0, trackBot, LOGICAL_W, 22);
+        ctx.fillStyle = '#3b1f0e';
+        ctx.fillRect(0, trackBot + 19, LOGICAL_W, 3);
+
+        ctx.font = '900 14px "Jua", sans-serif';
+        ctx.textAlign = 'center';
+        const markers = [
+          { label: '70m', x: 510 },
+          { label: '80m', x: 720 },
+          { label: '90m', x: 930 }
+        ];
+        for (const m of markers) {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3.2;
+          ctx.strokeText(m.label, m.x, trackBot + 15);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(m.label, m.x, trackBot + 15);
+        }
+
+        // 우측 결승선 (FINISH)
+        const tapeBroken = gameState.playerDist >= CONFIG.goalDistance || gameState.cpuDist >= CONFIG.goalDistance;
+        drawFinishGate(tapeBroken);
+
+        // 4) 주자 렌더링 (라이벌은 1~2레인 상단, 주인공은 2~3레인 하단 — 서로 및 관중과 겹치지 않음)
+        const startX = 165;
+        const finishX = 1055;
+        const cpuRatio = Math.min(1, gameState.cpuDist / CONFIG.goalDistance);
+        const playerRatio = Math.min(1, gameState.playerDist / CONFIG.goalDistance);
+
+        const rivalX = Math.round(startX + cpuRatio * (finishX - startX));
+        const rivalY = 128;
+        const playerX = Math.round(startX + playerRatio * (finishX - startX));
+        const playerY = 158;
+
+        const runIdx = Math.floor(nowSec * 12) % 6;
+
+        // 라이벌 그림자 & 스프라이트
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(rivalX + 64, rivalY + 114, 30, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const rivalFrame = gameState.status === 'running'
+          ? RUNNER_SPRITES.rival.run[runIdx]
+          : gameState.status === 'finished'
+            ? (gameState.winner === 'cpu' ? RUNNER_SPRITES.rival.win : RUNNER_SPRITES.rival.lose)
+            : RUNNER_SPRITES.rival.idle;
+        ctx.drawImage(rivalFrame, rivalX, rivalY, 128, 128);
+
+        // 주인공 10콤보 이상 불꽃 터보 오라
+        if (gameState.combo >= CONFIG.turboComboThreshold) {
+          drawTurboFlameAura(playerX + 64, playerY + 72, nowSec);
+        }
+
+        // 주인공 그림자 & 스프라이트 (정수 2배율 128x128로 선명하게 렌더링)
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(playerX + 64, playerY + 114, 32, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        const playerFrame = gameState.status === 'running'
+          ? RUNNER_SPRITES.player.run[runIdx]
+          : gameState.status === 'finished'
+            ? (gameState.winner === 'player' ? RUNNER_SPRITES.player.win : RUNNER_SPRITES.player.lose)
+            : RUNNER_SPRITES.player.idle;
+        ctx.drawImage(playerFrame, playerX, playerY, 128, 128);
+
+        // 5) 리듬 영역 (짙은 네이비 배경 + 청록색 네온 오선 + 황금빛 별 HIT 원)
+        const rhythmGrad = ctx.createLinearGradient(0, RHYTHM_TOP, 0, LOGICAL_H);
+        rhythmGrad.addColorStop(0, '#18345c');
+        rhythmGrad.addColorStop(1, '#10223d');
+        ctx.fillStyle = rhythmGrad;
+        ctx.fillRect(0, RHYTHM_TOP, LOGICAL_W, LOGICAL_H - RHYTHM_TOP);
+
+        // 청록색 네온 오선 5줄
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.36)';
+        ctx.lineWidth = 1.6;
+        for (let l = 0; l < 5; l++) {
+          const ly = 338 + l * 17;
+          ctx.beginPath();
+          ctx.moveTo(0, ly);
+          ctx.lineTo(LOGICAL_W, ly);
+          ctx.stroke();
+        }
+
+        // 세로 판정 기준선
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.65)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(CONFIG.targetX, RHYTHM_TOP + 6);
+        ctx.lineTo(CONFIG.targetX, LOGICAL_H - 6);
+        ctx.stroke();
+
+        // 황금빛 ★ HIT ★ 타겟 원과 퍼지는 빛
+        const hitScale = gameState.hitAnimTimer > 0 ? 1.13 : 1.0;
+        ctx.save();
+        ctx.translate(CONFIG.targetX, CONFIG.targetY);
+        ctx.scale(hitScale, hitScale);
+
+        const glowGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 46);
+        glowGrad.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+        glowGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, 46, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 38, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 29, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 황금색 5각 별
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let p = 0; p < 10; p++) {
+          const r = p % 2 === 0 ? 17 : 8;
+          const a = -Math.PI / 2 + (p * Math.PI) / 5;
+          const sx = Math.cos(a) * r;
+          const sy = Math.sin(a) * r;
+          if (p === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 타겟 상단 ★ HIT ★ 라벨
+        ctx.font = '900 14px "Jua", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3.2;
+        ctx.strokeText('★ HIT ★', CONFIG.targetX, 328);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('★ HIT ★', CONFIG.targetX, 328);
+
+        // 터보 및 판정 결과 강조 텍스트 ("🔥 TURBO! 콤보 수 / GREAT! 등")
+        if (gameState.lastJudgement && gameState.lastJudgement.timer > 0) {
+          const j = gameState.lastJudgement;
+          const jx = CONFIG.targetX + 86;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 3.8;
+
+          if (j.isTurbo) {
+            ctx.font = '900 14px "Jua", sans-serif';
+            ctx.strokeText('🔥 TURBO!', jx, 332);
+            ctx.fillStyle = '#fb923c';
+            ctx.fillText('🔥 TURBO!', jx, 332);
+          }
+          if (j.combo > 0) {
+            ctx.font = '900 19px "Jua", sans-serif';
+            ctx.strokeText(`${j.combo}콤보`, jx, 354);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText(`${j.combo}콤보`, jx, 354);
+          }
+          ctx.font = '900 16px "Jua", sans-serif';
+          ctx.strokeText(j.text, jx, 376);
+          ctx.fillStyle = j.text === 'MISS!' ? '#f87171' : '#ffffff';
+          ctx.fillText(j.text, jx, 376);
+        }
+
+        // 다가오는 입체 네온 음표들
+        for (const n of gameState.notes) {
+          if (n.judged) continue;
+          drawGlowingNote(n.x, CONFIG.targetY, n.offsetY, n.color, n.isDouble);
+        }
+
+        // 히트 파동
+        for (const ef of gameState.hitEffects) {
+          const alpha = Math.max(0, ef.timer / 0.36);
+          ctx.save();
+          ctx.strokeStyle = ef.color;
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(ef.x, ef.y, 29 + (1 - alpha) * 30, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function gameLoop(timestamp) {
+        if (!gameState.lastTimestamp) gameState.lastTimestamp = timestamp;
+        const dt = Math.min(0.05, (timestamp - gameState.lastTimestamp) / 1000);
+        gameState.lastTimestamp = timestamp;
+
+        if (gameState.status === 'running') {
+          gameState.elapsedSec += dt;
+
+          let nextPhaseIdx = 0;
+          for (let i = RHYTHM_PHASES.length - 1; i >= 0; i--) {
+            if (gameState.elapsedSec >= RHYTHM_PHASES[i].startSec) {
+              nextPhaseIdx = i;
+              break;
+            }
+          }
+          if (nextPhaseIdx !== gameState.currentPhaseIndex) {
+            gameState.currentPhaseIndex = nextPhaseIdx;
+            playSound('phase');
+          }
+
+          if (gameState.elapsedSec >= gameState.nextSpawnSec) {
+            spawnNote();
+          }
+          for (const n of gameState.notes) {
+            n.x -= n.speed * dt;
+            if (!n.judged && n.x < CONFIG.targetX - CONFIG.hitWindowPx - 14) {
+              n.judged = true;
+              gameState.combo = 0;
+              gameState.lastJudgement = { text: 'MISS!', combo: 0, isTurbo: false, timer: 0.55 };
+            }
+          }
+          gameState.notes = gameState.notes.filter((n) => n.x > -45);
+
+          const turboMult = gameState.combo >= CONFIG.turboComboThreshold ? 1.45 : 1.0;
+          gameState.playerDist = Math.min(CONFIG.goalDistance, gameState.playerDist + CONFIG.playerBaseSpeed * turboMult * dt);
+          gameState.cpuDist = Math.min(CONFIG.goalDistance, gameState.cpuDist + CONFIG.cpuSpeedPerSec * dt);
+
+          if (gameState.playerDist >= CONFIG.goalDistance || gameState.cpuDist >= CONFIG.goalDistance) {
+            gameState.status = 'finished';
+            gameState.winner = gameState.playerDist >= gameState.cpuDist ? 'player' : 'cpu';
+            if (gameState.winner === 'player') {
+              playSound('win');
+              if (supabaseClient) {
+                document.getElementById('rankSubmitBox').style.display = 'flex';
+                document.getElementById('rankModal').classList.add('open');
+                fetchLeaderboard();
+              }
+            } else {
+              playSound('miss');
+            }
+          }
+
+          updateUI();
+        }
+
+        if (gameState.hitAnimTimer > 0) gameState.hitAnimTimer = Math.max(0, gameState.hitAnimTimer - dt);
+        if (gameState.lastJudgement && gameState.lastJudgement.timer > 0) {
+          gameState.lastJudgement.timer = Math.max(0, gameState.lastJudgement.timer - dt);
+        }
+        for (const ef of gameState.hitEffects) ef.timer -= dt;
+        gameState.hitEffects = gameState.hitEffects.filter((ef) => ef.timer > 0);
+
+        renderCanvas();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // ============================================================
+      // 6. 컨트롤 이벤트 바인딩
+      // ============================================================
+      ui.btnStart.addEventListener('click', () => {
+        warmUpAudio();
+        if (gameState.status === 'paused') {
+          gameState.status = 'running';
+          gameState.lastTimestamp = performance.now();
+          updateUI();
+        } else {
+          resetRoundState(true);
+        }
+      });
+
+      ui.btnPause.addEventListener('click', () => {
+        if (gameState.status === 'running') {
+          gameState.status = 'paused';
+          updateUI();
+        }
+      });
+
+      ui.btnRestart.addEventListener('click', () => {
+        warmUpAudio();
+        resetRoundState(true);
+      });
+
+      ui.btnHit.addEventListener('click', handleBeatInput);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+          e.preventDefault();
+          if (gameState.status === 'idle') {
+            warmUpAudio();
+            resetRoundState(true);
+          } else if (gameState.status === 'running') {
+            handleBeatInput();
+          }
+        }
+      });
+
+      ui.optMute.addEventListener('change', (e) => {
+        saveData.mute = e.target.checked;
+        ui.lblMute.classList.toggle('active', saveData.mute);
+        persistSaveData();
+      });
+
+      ui.optReduce.addEventListener('change', (e) => {
+        saveData.reduceMotion = e.target.checked;
+        ui.lblReduce.classList.toggle('active', saveData.reduceMotion);
+        persistSaveData();
+      });
+
+      document.getElementById('btnRankBoard').addEventListener('click', () => {
+        document.getElementById('rankSubmitBox').style.display = 'none';
+        document.getElementById('rankModal').classList.add('open');
+        fetchLeaderboard();
+      });
+
+      document.getElementById('btnCloseRank').addEventListener('click', () => {
+        document.getElementById('rankModal').classList.remove('open');
+      });
+
+      document.getElementById('btnSubmitScore').addEventListener('click', () => {
+        const nick = document.getElementById('inputNickname').value;
+        submitScoreToSupabase(nick, gameState.score, gameState.elapsedSec, gameState.maxCombo);
+      });
+
+      // 초기화
+      loadSaveData();
+      ui.optMute.checked = saveData.mute;
+      ui.optReduce.checked = saveData.reduceMotion;
+      ui.lblMute.classList.toggle('active', saveData.mute);
+      ui.lblReduce.classList.toggle('active', saveData.reduceMotion);
+      resetRoundState(false);
+      requestAnimationFrame(gameLoop);
+    })();
   </script>
 </body>
 </html>
